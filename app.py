@@ -48,6 +48,9 @@ ADOBE_CLIENT_ID = os.environ.get('ADOBE_CLIENT_ID')
 # 导入数据管理器
 from data_manager import data_manager
 
+# 轻量限流（进程内滑动窗口，见 rate_limit.py）
+from rate_limit import limit
+
 def create_user(email, username, password, questionnaire=None):
     """创建新用户"""
     user_id = str(uuid.uuid4())
@@ -847,6 +850,7 @@ def logout():
     return jsonify({'success': True})
 
 @app.route('/api/guest', methods=['POST'])
+@limit('guest', 10, window=3600)
 def guest_login():
     """游客登录"""
     guest_id = f"guest_{uuid.uuid4().hex[:8]}"
@@ -900,6 +904,7 @@ def change_password():
         return jsonify({'success': False, 'message': '修改密码失败'}), 400
 
 @app.route('/api/interpret', methods=['POST'])
+@limit('interpret', 8, window=3600)
 def interpret():
     if 'user_email' not in session:
         return jsonify({'success': False, 'message': '未登录'}), 401
@@ -1147,6 +1152,7 @@ def get_reading_history():
     return jsonify({'success': True, 'history': history})
 
 @app.route('/api/chat', methods=['POST'])
+@limit('chat', 40, window=3600)
 def chat_with_ai():
     """实时与AI对话"""
     if 'user_email' not in session:
@@ -1155,8 +1161,9 @@ def chat_with_ai():
     data = request.json
     question = data.get('question', '').strip()
     chat_history = data.get('chat_history', [])
-    original_content = data.get('original_content', '')
-    interpretation = data.get('interpretation', '')
+    # 客户端传入的上下文做长度上限，避免被用来放大模型调用成本
+    original_content = (data.get('original_content') or '')[:20000]
+    interpretation = (data.get('interpretation') or '')[:20000]
     
     if not question:
         return jsonify({'success': False, 'message': '问题不能为空'}), 400
@@ -1401,6 +1408,7 @@ def get_translations():
         })
 
 @app.route('/api/generate-charts', methods=['POST'])
+@limit('charts', 12, window=3600)
 def generate_charts():
     """生成论文相关图表"""
     if 'user_email' not in session:
@@ -1618,8 +1626,12 @@ def call_deepseek_api_for_chart(prompt, language='zh'):
 
 # 调试端点：详细分析PDF
 @app.route('/api/debug/pdf', methods=['POST'])
+@limit('debug_pdf', 20, window=3600)
 def debug_pdf():
-    """详细分析PDF文件"""
+    """详细分析PDF文件（仅登录用户可用，用于排障）"""
+    if 'user_email' not in session or session.get('is_guest'):
+        return jsonify({'error': '未登录，该调试接口仅对已注册账户开放'}), 401
+
     file = request.files.get('file')
     
     if not file:

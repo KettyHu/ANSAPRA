@@ -1,0 +1,72 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Byte-compile source
+        run: python -m compileall -q app.py scripts/ || true
+
+      - name: Fail on committed secrets
+        run: |
+          if git grep -nE 'sk-[A-Za-z0-9]{20,}' -- ':!*.md' ':!.env.example'; then
+            echo "::error::A credential-looking string is committed. Rotate it and purge history."
+            exit 1
+          fi
+
+      - name: Build source archive
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          mkdir -p dist
+          git archive --format=tar.gz \
+            --prefix="ansapra-${TAG}/" \
+            -o "dist/ansapra-${TAG}.tar.gz" HEAD
+
+      - name: Extract changelog section
+        id: notes
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          python - <<'PY' > release_notes.md
+          import os, re, pathlib
+          tag = os.environ["TAG"]
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          pattern = rf"## \[{re.escape(tag)}\][^\n]*\n(.*?)(?=\n## \[|\Z)"
+          match = re.search(pattern, text, re.S)
+          body = match.group(1).strip() if match else "_No changelog entry for this tag._"
+          print(f"## ANSAPRA v{tag}\n\n**Live:** https://ansapra.com\n\n{body}\n")
+          print("### Local install\n```bash\n"
+                f"git clone --branch v{tag} https://github.com/KettyHu/ANSAPRA.git\n"
+                "cd ANSAPRA && pip install -r requirements.txt\n"
+                "cp .env.example .env   # add DEEPSEEK_API_KEY\n"
+                "python scripts/setup_local.py && python app.py\n```")
+          PY
+        env:
+          TAG: ${{ github.ref_name }}
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "ANSAPRA ${{ github.ref_name }}"
+          body_path: release_notes.md
+          files: dist/*.tar.gz
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-rc') }}
+          generate_release_notes: true
