@@ -1,0 +1,24 @@
+# 密钥
+.env
+.env.*
+!.env.example
+github-recovery-codes.txt
+
+# 运行期数据
+data/
+uploads/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+~$*

@@ -27,19 +27,19 @@ def setup_environment():
     """设置环境变量"""
     print("🔧 设置环境变量...")
     
-    # 创建 .env 文件如果不存在
+    # 创建 .env 文件如果不存在（不写入任何真实密钥，留空由使用者自行填写）
     if not os.path.exists('.env'):
         with open('.env', 'w', encoding='utf-8') as f:
             f.write("""# ANSAPRA 本地开发环境配置
 SECRET_KEY=dev-secret-key-local-test
-DEEPSEEK_API_KEY=REDACTED_API_KEY
+DEEPSEEK_API_KEY=
 PORT=5000
 
 # 开发模式设置
 FLASK_ENV=development
 FLASK_DEBUG=1
 """)
-        print("📝 已创建 .env 文件，API密钥已设置")
+        print("📝 已创建 .env 文件，请在其中填写 DEEPSEEK_API_KEY 后再启动")
     
     # 加载环境变量
     if os.path.exists('.env'):

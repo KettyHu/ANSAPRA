@@ -31,8 +31,16 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 CORS(app)
 
 # API配置
-# 直接使用硬编码的API密钥，确保使用正确的密钥
-DEEPSEEK_API_KEY = "REDACTED_API_KEY"
+# 密钥只从环境变量读取，不再写入代码；本地运行时由 .env 提供
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass  # python-dotenv 未安装时直接读系统环境变量
+
+DEEPSEEK_API_KEY = os.environ.get('DEEPSEEK_API_KEY', '').strip()
+if not DEEPSEEK_API_KEY:
+    logger.warning("DEEPSEEK_API_KEY 未配置：解读与图表接口将不可用。请在 .env 或服务器环境变量中设置。")
 
 DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions"
 ADOBE_CLIENT_ID = os.environ.get('ADOBE_CLIENT_ID')
