@@ -17,12 +17,21 @@ function purifyHTML(html) {
             ADD_ATTR: ['target']
         });
     }
-    // 兜底：DOMPurify 没加载时，至少剥掉 script/style 与 on* 事件属性
+    // 兜底：DOMPurify 还没加载（或 CDN 被墙）时，至少剥掉 script/style 与 on* 事件属性
     return String(html == null ? '' : html)
         .replace(/<script[\s\S]*?<\/script>/gi, '')
         .replace(/<style[\s\S]*?<\/style>/gi, '')
         .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
 }
+
+// 自行加载 DOMPurify，避免依赖 index.html 的改动
+(function ensureDOMPurify() {
+    if (window.DOMPurify || typeof document === 'undefined') return;
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/dompurify@3.0.9/dist/purify.min.js';
+    s.async = true;
+    document.head.appendChild(s);
+})();
 const AppState = {
     user: null,
     currentPage: 'intro',
@@ -975,7 +984,6 @@ function showChangePasswordModal() {
     const cancelButtonText = currentLang === 'en' ? 'Cancel' : '取消';
     
     const modal = document.createElement('div');
-    modal.className = 'password-modal';
     modal.style.cssText = `
         position: fixed;
         top: 0;
@@ -993,7 +1001,7 @@ function showChangePasswordModal() {
         <div style="background: white; border-radius: 10px; padding: 30px; max-width: 500px; width: 90%; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #007bff; padding-bottom: 10px;">
                 <h3 style="margin: 0; color: #007bff;"><i class="fas fa-lock"></i> ${modalTitle}</h3>
-                <button onclick="closePasswordModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #333; transition: color 0.3s ease;">&times;</button>
+                <button onclick="this.closest('div[style*=position:fixed]').remove()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #333; transition: color 0.3s ease;">&times;</button>
             </div>
             <div style="margin-bottom: 20px;">
                 <div style="margin-bottom: 15px;">
@@ -1007,7 +1015,7 @@ function showChangePasswordModal() {
                 <div id="password-error" style="color: #dc3545; margin-bottom: 15px; display: none;"></div>
             </div>
             <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button onclick="closePasswordModal()" style="padding: 10px 20px; background: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; transition: background-color 0.3s ease;">${cancelButtonText}</button>
+                <button onclick="this.closest('div[style*=position:fixed]').remove()" style="padding: 10px 20px; background: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; transition: background-color 0.3s ease;">${cancelButtonText}</button>
                 <button onclick="changePassword()" style="padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; transition: background-color 0.3s ease;">${saveButtonText}</button>
             </div>
         </div>
@@ -1016,30 +1024,12 @@ function showChangePasswordModal() {
     document.body.appendChild(modal);
 }
 
-// 关闭修改密码模态框
-function closePasswordModal() {
-    const modal = document.querySelector('.password-modal');
-    if (modal) {
-        modal.remove();
-    }
-}
-
 // 修改密码
 async function changePassword() {
-    // 获取当前模态框内的输入元素
-    const modal = document.querySelector('.password-modal');
-    const newPasswordInput = modal.querySelector('#new-password');
-    const confirmPasswordInput = modal.querySelector('#confirm-password');
-    const errorElement = modal.querySelector('#password-error');
+    const newPassword = document.getElementById('new-password').value;
+    const confirmPassword = document.getElementById('confirm-password').value;
+    const errorElement = document.getElementById('password-error');
     const currentLang = localStorage.getItem('language') || 'zh';
-    
-    if (!newPasswordInput || !confirmPasswordInput || !errorElement) {
-        console.error('无法找到密码输入框或错误提示元素');
-        return;
-    }
-    
-    const newPassword = newPasswordInput.value;
-    const confirmPassword = confirmPasswordInput.value;
     
     // 验证密码
     if (!newPassword) {
@@ -1069,7 +1059,7 @@ async function changePassword() {
         if (data.success) {
             showNotification(currentLang === 'en' ? 'Password changed successfully' : '密码修改成功', 'success');
             // 关闭模态框
-            closePasswordModal();
+            document.querySelector('div[style*=position:fixed]').remove();
         } else {
             errorElement.textContent = data.message || (currentLang === 'en' ? 'Failed to change password' : '修改密码失败');
             errorElement.style.display = 'block';
@@ -1976,7 +1966,7 @@ function loadFullQuestionnaire(container) {
             <div class="questionnaire-section" style="max-width: 900px; margin: 0 auto; padding: 20px;">
                 <div class="questionnaire-header" style="text-align: center; margin-bottom: 20px;">
                     <h3 style="color: #007bff; margin: 0 0 10px 0; font-size: 24px;">知识框架调查问卷</h3>
-                    <p style="color: #666; font-size: 16px;">请填写以下问卷以帮助我们更好地为您提供个性化解读</p>
+                    <p style="color: #666; font-size: 16px;">请填写以下问卷以帮助更好地为您提供个性化解读</p>
                 </div>
                 
                 <div class="question-group" style="margin-bottom: 40px; padding-bottom: 30px; border-bottom: 2px solid #eee;">
@@ -3068,7 +3058,7 @@ function setupCookieConsent() {
         const getCookieText = () => {
             const translations = {
                 zh: {
-                    message: '我们使用Cookie来提升您的浏览体验。继续使用本网站即表示您同意我们的',
+                    message: '本网站使用Cookie来提升您的浏览体验。继续使用本网站即表示您同意本网站的',
                     cookiePolicy: 'Cookie政策',
                     accept: '同意',
                     settings: '设置',
@@ -4513,7 +4503,7 @@ function loadQuestionnaire() {
         container.innerHTML = `
             <div style="text-align: center; padding: 20px;">
                 <h4><i class="fas fa-clipboard-list"></i> 知识框架调查问卷</h4>
-                <p>请填写问卷以帮助我们更好地为您提供个性化解读</p>
+                <p>请填写问卷以帮助更好地为您提供个性化解读</p>
                 <button type="button" class="btn btn-primary" onclick="showFullQuestionnaire()">
                     <i class="fas fa-pen"></i> 开始填写问卷
                 </button>
@@ -4927,7 +4917,7 @@ function loadInstructions() {
                 <h3><span data-i18n="usage-steps">使用步骤</span></h3>
                 <h4><span data-i18n="step-1-title">1. 阅读产品介绍与使用说明</span></h4>
                 <ul>
-                    <li><strong><span data-i18n="understand-features">了解功能：</span></strong><span data-i18n="understand-features-desc">详细阅读首页功能介绍，了解我们的核心开发理念</span></li>
+                    <li><strong><span data-i18n="understand-features">了解功能：</span></strong><span data-i18n="understand-features-desc">详细阅读首页功能介绍，了解本网站核心开发理念</span></li>
                     <li><strong><span data-i18n="watch-tutorial">观看使用说明：</span></strong><span data-i18n="watch-tutorial-desc">详细阅读本页使用说明部分，了解网页基本使用方法</span></li>
                 </ul>
                 
@@ -4965,7 +4955,7 @@ function loadInstructions() {
                 </ul>
                 
                 <h4><span data-i18n="feedback-contact-features">C. 反馈与联系功能</span></h4>
-                <p><span data-i18n="feedback-contact-desc">     您可以在页面底部的"联系我们"中找到开发团队的联系方式</span></p>
+                <p><span data-i18n="feedback-contact-desc">     您可以在页面底部的"联系方式"中找到开发者的联系方式</span></p>
                 
                 <h4><span data-i18n="other-useful-features">D. 其他实用功能</span></h4>
                 <ul>
@@ -4997,7 +4987,7 @@ function showModal(type) {
                 content = `
                     <h4>Last Updated: January 1, 2026</h4>
                     
-                    <p><strong>ANSAPRA</strong> (hereinafter referred to as "we" or "our platform") respects and protects the privacy of all users. This policy aims to explain how we collect, use, store, and protect your personal information.</p>
+                    <p><strong>ANSAPRA</strong> (hereinafter referred to as "developer" or "our website") respects and protects the privacy of all users. This policy aims to explain how we collect, use, store, and protect your personal information.</p>
                     
                     <h5>1. Information We Collect</h5>
                     <ul>
@@ -5021,7 +5011,7 @@ function showModal(type) {
                     <p>You can view or update your provided personal information at any time in your account settings.</p>
                     
                     <h5>6. About Minors</h5>
-                    <p>Our services are primarily aimed at high school students. We encourage minor users to use this platform under the guidance of their parents or guardians.</p>
+                    <p>Our services are primarily aimed at high school students. We encourage minor users to use this website under the guidance of their parents or guardians.</p>
                 `;
             } else {
                 title = '隐私政策 (Privacy Policy)';
@@ -5029,31 +5019,31 @@ function showModal(type) {
                 content = `
                     <h4>最后更新日期：2026年1月1日</h4>
                     
-                    <p><strong>ANSAPRA</strong>（以下简称"我们"或"本平台"）尊重并保护所有用户的隐私。本政策旨在说明我们如何收集、使用、存储和保护您的个人信息。</p>
+                    <p><strong>ANSAPRA</strong>（以下简称"开发者"或"本网站"）尊重并保护所有用户的隐私。本政策旨在说明本网站如何收集、使用、存储和保护您的个人信息。</p>
                     
-                    <h5>1. 我们收集的信息</h5>
+                    <h5>1. 收集的信息</h5>
                     <ul>
                         <li><strong>您主动提供的信息</strong>：当您注册账户时，我们可能会收集您的邮箱地址、用户名以及问卷数据。</li>
-                        <li><strong>自动收集的信息</strong>：为优化阅读体验，我们可能通过Cookie等技术匿名收集您的设备信息、浏览器类型、访问时间等。</li>
+                        <li><strong>自动收集的信息</strong>：为优化阅读体验，本网站可能通过Cookie等技术匿名收集您的设备信息、浏览器类型、访问时间等。</li>
                     </ul>
                     
-                    <h5>2. 我们如何使用信息</h5>
+                    <h5>2. 如何使用信息</h5>
                     <ul>
                         <li>为您提供和优化自适应的论文阅读体验。</li>
                         <li>进行匿名的、聚合性的数据分析，以持续改进网站功能。</li>
                     </ul>
                     
                     <h5>3. 信息共享与披露</h5>
-                    <p>我们<strong>不会</strong>出售、交易或出租您的个人信息给任何第三方。</p>
+                    <p>开发者<strong>不会</strong>出售、交易或出租您的个人信息给任何第三方。</p>
                     
                     <h5>4. 数据安全</h5>
-                    <p>我们采取合理的技术措施保护数据安全。</p>
+                    <p>开发者采取合理的技术措施保护数据安全。</p>
                     
                     <h5>5. 您的权利</h5>
                     <p>您可以随时在账户设置中查看或更新您提供的个人信息。</p>
                     
                     <h5>6. 关于未成年人</h5>
-                    <p>我们的服务主要面向高中生。我们鼓励未成年用户在父母或监护人的指导下使用本平台。</p>
+                    <p>本网站的服务主要面向高中生。本网站鼓励未成年用户在父母或监护人的指导下使用本网站。</p>
                 `;
             }
             break;
@@ -5065,25 +5055,25 @@ function showModal(type) {
                 content = `
                     <h4>Effective Date: January 1, 2026</h4>
                     
-                    <p>Welcome to <strong>ANSAPRA</strong>. This platform is a tool developed by a team of high school students designed to help peers read natural science papers.</p>
+                    <p>Welcome to <strong>ANSAPRA</strong>. This website is a tool developed by a high school student designed to help peers read natural science papers.</p>
                     
                     <h5>1. Service Description</h5>
-                    <p>This platform aims to provide personalized recommendations and assist in reading natural science papers based on high school students' cognitive frameworks by calling the official API of the DeepSeek artificial intelligence large language model.</p>
+                    <p>This website aims to provide personalized recommendations and assist in reading natural science papers based on high school students' cognitive frameworks by calling the official API of the DeepSeek artificial intelligence large language model.</p>
                     
                     <h5>2. Usage Rules</h5>
                     <ul>
                         <li>You must comply with all applicable laws and regulations.</li>
-                        <li>You may not use this platform for any activities that interfere with the normal operation of services or harm the rights and interests of others.</li>
+                        <li>You may not use this website for any activities that interfere with the normal operation of services or harm the rights and interests of others.</li>
                     </ul>
                     
                     <h5>3. Disclaimer</h5>
                     <ul>
-                        <li>The paper interpretation content provided by this platform is AI-generated content, <strong>only for learning assistance and reference</strong>, and does not constitute professional academic advice.</li>
+                        <li>The paper interpretation content provided by this website is AI-generated content, <strong>only for learning assistance and reference</strong>, and does not constitute professional academic advice.</li>
                         <li>We strive to ensure service stability but do not guarantee the continuity, uninterrupted nature, or absolute security of the service.</li>
                     </ul>
                     
                     <h5>4. Intellectual Property</h5>
-                    <p>The website's design, logo, and original content are owned by the <strong>ANSAPRA Development Team</strong>.</p>
+                    <p>The website's design, logo, and original content are owned by the <strong>ANSAPRA Developer</strong>.</p>
                 `;
             } else {
                 title = '服务条款 (Terms of Service)';
@@ -5091,25 +5081,25 @@ function showModal(type) {
                 content = `
                     <h4>生效日期：2026年1月1日</h4>
                     
-                    <p>欢迎使用 <strong>ANSAPRA</strong>。本平台是一个由高中生团队开发的、旨在帮助同龄人阅读自然科学论文的工具。</p>
+                    <p>欢迎使用 <strong>ANSAPRA</strong>。本网站是一个由高中生个体独立自主开发的、旨在帮助同龄人阅读自然科学论文的工具。</p>
                     
                     <h5>1. 服务描述</h5>
-                    <p>本平台通过调用DeepSeek人工智能大语言模型官方API，旨在根据高中生的认知框架，个性化推荐和辅助阅读自然科学论文。</p>
+                    <p>本网站通过调用DeepSeek人工智能大语言模型官方API，旨在根据高中生的认知框架，个性化推荐和辅助阅读自然科学论文。</p>
                     
                     <h5>2. 使用规则</h5>
                     <ul>
                         <li>您必须遵守所有适用的法律和法规。</li>
-                        <li>您不得利用本平台进行任何干扰服务正常运行或损害他人权益的行为。</li>
+                        <li>您不得利用本网站进行任何干扰服务正常运行或损害他人权益的行为。</li>
                     </ul>
                     
                     <h5>3. 免责声明</h5>
                     <ul>
-                        <li>本平台提供的论文解读内容为AI生成内容，<strong>仅作为学习辅助和参考</strong>，不构成专业的学术建议。</li>
-                        <li>我们尽力确保服务稳定，但不对服务的持续性、无中断性或绝对安全性作任何担保。</li>
+                        <li>本网站提供的论文解读内容为AI生成内容，<strong>仅作为学习辅助和参考</strong>，不构成专业的学术建议。</li>
+                        <li>本网站尽力确保服务稳定，但不对服务的持续性、无中断性或绝对安全性作任何担保。</li>
                     </ul>
                     
                     <h5>4. 知识产权</h5>
-                    <p>网站的设计、Logo、原创内容归<strong>ANSAPRA开发团队</strong>所有。</p>
+                    <p>网站的设计、Logo、原创内容归<strong>ANSAPRA开发者</strong>所有。</p>
                 `;
             }
             break;
@@ -5142,7 +5132,7 @@ function showModal(type) {
                 content = `
                     <h4>Cookie政策说明</h4>
                     
-                    <p>我们使用Cookie（小型文本文件）来提升您的浏览体验。</p>
+                    <p>本网站使用Cookie（小型文本文件）来提升您的浏览体验。</p>
                     
                     <h5>1. Cookie的用途</h5>
                     <ul>
@@ -5155,7 +5145,7 @@ function showModal(type) {
                     <p>您可以通过浏览器设置拒绝或管理Cookie。但请注意，禁用某些Cookie可能影响部分网站功能的正常使用。</p>
                     
                     <h5>3. 第三方Cookie</h5>
-                    <p>我们目前未使用任何用于跟踪或广告的第三方Cookie。</p>
+                    <p>目前未使用任何用于跟踪或广告的第三方Cookie。</p>
                 `;
             }
             break;
@@ -5165,13 +5155,13 @@ function showModal(type) {
                 title = 'Copyright Notice';
                 title = title.replace(/./g, m => `<span style="color:var(--text-color, #333)">${m}</span>`);
                 content = `
-                    <h4>Copyright Notice</h4>
+                    <h4>Copyright Declaration</h4>
                     
                     <p><strong>ANSAPRA</strong> is an educational non-profit project.</p>
                     
                     <h5>1. Website Copyright</h5>
                     <ul>
-                        <li>The overall design, user interface, algorithm design, specific function code, and original text content of this website are protected by copyright, owned by the <strong>ANSAPRA Developers</strong>, © 2026.</li>
+                        <li>The overall design, user interface, specific function code, and original text content of this website are protected by copyright, owned by the <strong>ANSAPRA Developer</strong>, © 2026.</li>
                     </ul>
                     
                     <h5>2. Copyright of Cited Content</h5>
@@ -5181,34 +5171,34 @@ function showModal(type) {
                     </ul>
                     
                     <h5>3. Infringement Reporting</h5>
-                    <p>If you believe that the content of this website infringes your copyright, please contact the developers through the following methods:</p>
+                    <p>If you believe that the content of this website infringes your copyright, please contact me through the following methods:</p>
                     <ul>
-                        <li>Email: biokoala@outlook.com, 1182332400@qq.com</li>
+                        <li>Email: biokoala@outlook.com</li>
                     </ul>
                 `;
             } else {
                 title = '版权说明 (Copyright Notice)';
                 title = title.replace(/./g, m => `<span style="color:var(--text-color, #333)">${m}</span>`);
                 content = `
-                    <h4>版权说明</h4>
+                    <h4>版权声明</h4>
                     
                     <p><strong>ANSAPRA</strong>是一个教育性质的非营利项目。</p>
                     
                     <h5>1. 本网站的版权</h5>
                     <ul>
-                        <li>本网站的整体设计、用户界面、算法设计、特定功能代码及原创文本内容受版权保护，版权归 <strong>ANSAPRA开发者</strong> 所有，© 2026。</li>
+                        <li>本网站的整体设计、用户界面、特定功能代码及原创文本内容受版权保护，版权归 <strong>ANSAPRA开发者 </strong> 所有，© 2026。</li>
                     </ul>
                     
                     <h5>2. 引用内容的版权</h5>
                     <ul>
                         <li>网站内为辅助阅读而引用的论文信息，其版权归原著作权人所有。</li>
-                        <li>我们严格遵守学术规范进行引用，旨在为高中生提供研究学习便利。</li>
+                        <li>本网站严格遵守学术规范进行引用，旨在为高中生提供研究学习便利。</li>
                     </ul>
                     
                     <h5>3. 侵权举报</h5>
-                    <p>如果您认为本网站的内容侵犯了您的版权，请通过以下方式联系开发者：</p>
+                    <p>如果您认为本网站的内容侵犯了您的版权，请通过以下方式进行联系：</p>
                     <ul>
-                        <li>电子邮件：biokoala@outlook.com，1182332400@qq.com</li>
+                        <li>电子邮件：biokoala@outlook.com</li>
                     </ul>
                 `;
             }
@@ -5216,14 +5206,14 @@ function showModal(type) {
             
         case 'contact':
             if (currentLang === 'en') {
-                title = 'Contact Us';
+                title = 'Contact Me';
                 title = title.replace(/./g, m => `<span style="color:var(--text-color, #333)">${m}</span>`);
                 content = `
-                    <h4><i class="fas fa-envelope"></i> Contact Us</h4>
+                    <h4><i class="fas fa-envelope"></i> Contact Me</h4>
                     
-                    <p>We are a development team composed of high school students. This website, from its inception to optimization, is inseparable from user support. Therefore, we attach great importance to your feedback.</p>
+                    <p>This website, from its inception to optimization, is inseparable from user support. Therefore, we attach great importance to your feedback.</p>
                     
-                    <h5><i class="fas fa-comment-dots"></i> Matters You Can Contact Us About</h5>
+                    <h5><i class="fas fa-comment-dots"></i> Matters You Can Contact Me About</h5>
                     <ul>
                         <li><strong>Website function suggestions or error reports</strong></li>
                         <li><strong>Questions about privacy policy</strong></li>
@@ -5239,27 +5229,22 @@ function showModal(type) {
                             <h6>Main Email</h6>
                             <p><a href="mailto:biokoala@outlook.com">biokoala@outlook.com</a></p>
                         </div>
-                        <div class="contact-method" style="text-align: center;">
-                            <i class="fas fa-envelope fa-2x" style="color: #28a745;"></i>
-                            <h6>Backup Email</h6>
-                            <p><a href="mailto:1182332400@qq.com">1182332400@qq.com</a></p>
-                        </div>
                     </div>
                     
                     <div class="response-time" style="background: #e8f4ff; padding: 15px; border-radius: 8px; margin: 20px 0;">
                         <h6><i class="fas fa-clock"></i> Response Time</h6>
-                        <p>We will try our best to reply to your email within <strong>10 working days</strong>. Since we are a student team, replies may be during after-school hours. Thank you for your understanding.</p>
+                        <p>We will try our best to reply to your email within <strong>10 working days</strong>. Replies may be during after-school hours. Thank you for your understanding.</p>
                     </div>
                 `;
             } else {
-                title = '联系我们 (Contact Us)';
+                title = '联系方式 (Contact Me)';
                 title = title.replace(/./g, m => `<span style="color:var(--text-color, #333)">${m}</span>`);
                 content = `
-                    <h4><i class="fas fa-envelope"></i> 联系我们</h4>
+                    <h4><i class="fas fa-envelope"></i> 联系方式</h4>
                     
-                    <p>我们是一个由高中生组成的开发团队。本网站从诞生到优化，都离不开用户的支持。因此，我们非常重视您的反馈。</p>
+                    <p>本网站从诞生到优化，都离不开用户的支持。因此，开发者非常重视您的反馈。</p>
                     
-                    <h5><i class="fas fa-comment-dots"></i> 您可以联系我们的事项</h5>
+                    <h5><i class="fas fa-comment-dots"></i> 您可以进行联系的事项</h5>
                     <ul>
                         <li><strong>网站功能建议或错误报告</strong></li>
                         <li><strong>隐私政策的疑问</strong></li>
@@ -5275,16 +5260,11 @@ function showModal(type) {
                             <h6>主要邮箱</h6>
                             <p><a href="mailto:biokoala@outlook.com">biokoala@outlook.com</a></p>
                         </div>
-                        <div class="contact-method" style="text-align: center;">
-                            <i class="fas fa-envelope fa-2x" style="color: #28a745;"></i>
-                            <h6>备用邮箱</h6>
-                            <p><a href="mailto:1182332400@qq.com">1182332400@qq.com</a></p>
-                        </div>
                     </div>
                     
                     <div class="response-time" style="background: #e8f4ff; padding: 15px; border-radius: 8px; margin: 20px 0;">
                         <h6><i class="fas fa-clock"></i> 响应时间</h6>
-                        <p>我们会在<strong>10个工作日内</strong>尽力回复您的邮件。由于我们是学生团队，回复可能会在课后时间，敬请谅解。</p>
+                        <p>我会在<strong>10个工作日内</strong>尽力回复您的邮件。由于开发者是学生，回复可能会在课后时间，敬请谅解。</p>
                     </div>
                 `;
             }
