@@ -1,4 +1,28 @@
 // 全局状态管理
+// ===== 输出安全（防 XSS）=====
+// 模型输出、上传文档正文、聊天输入都属于不可信内容，写进 innerHTML 前必须先转义或过滤。
+function escapeHTML(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function purifyHTML(html) {
+    if (window.DOMPurify && window.DOMPurify.isSupported) {
+        return window.DOMPurify.sanitize(String(html == null ? '' : html), {
+            FORBID_TAGS: ['script', 'style', 'form', 'input', 'button'],
+            ADD_ATTR: ['target']
+        });
+    }
+    // 兜底：DOMPurify 没加载时，至少剥掉 script/style 与 on* 事件属性
+    return String(html == null ? '' : html)
+        .replace(/<script[\s\S]*?<\/script>/gi, '')
+        .replace(/<style[\s\S]*?<\/style>/gi, '')
+        .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+}
 const AppState = {
     user: null,
     currentPage: 'intro',
@@ -232,7 +256,7 @@ function displaySavedPageState() {
                         DOM.originalContent.innerHTML = `
                             <div style="width: 100%; min-height: 200px; padding: 40px; background: #f8f9fa; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
                                 <i class="fas fa-file-pdf" style="font-size: 48px; color: #dc3545; margin-bottom: 20px;"></i>
-                                <h4 style="margin-bottom: 10px;">${AppState.currentPDFName}</h4>
+                                <h4 style="margin-bottom: 10px;">${escapeHTML(AppState.currentPDFName)}</h4>
                                 <p style="text-align: center; color: #666; margin-bottom: 20px;">PDF文件已保存</p>
                                 <p style="text-align: center; color: #999; font-size: 14px;">如需查看完整PDF内容，请重新上传文件</p>
                             </div>
@@ -245,7 +269,7 @@ function displaySavedPageState() {
                         // 对于非PDF文件，使用与startInterpretation函数中相同的HTML结构来显示原文内容
                         DOM.originalContent.innerHTML = `
                             <div style="width: 100%; min-height: 400px; padding: 15px; background: #f8f9fa; border-radius: 8px; overflow: auto;">
-                                <div style="white-space: pre-wrap; word-break: break-all;">${AppState.currentOriginalContent}</div>
+                                <div style="white-space: pre-wrap; word-break: break-all;">${escapeHTML(AppState.currentOriginalContent)}</div>
                             </div>
                         `;
                         // 设置非PDF文件的原文展示样式
@@ -259,7 +283,7 @@ function displaySavedPageState() {
             
             // 填充解读内容
             if (DOM.interpretationContent) {
-                DOM.interpretationContent.innerHTML = formatInterpretation(AppState.currentInterpretation);
+                DOM.interpretationContent.innerHTML = purifyHTML(formatInterpretation(AppState.currentInterpretation));
                 // 设置解读内容的展示比例为16:9
                 DOM.interpretationContent.style.width = '100%';
                 DOM.interpretationContent.style.height = '56.25vw';
@@ -441,7 +465,7 @@ function displaySavedPageState() {
                                         
                                         return tableHtml;
                                     });
-                                    contentContainer.innerHTML = htmlContent;
+                                    contentContainer.innerHTML = purifyHTML(htmlContent);
                                     container.appendChild(contentContainer);
                                 } else {
                                     // 其他图表类型，使用mermaid
@@ -863,7 +887,7 @@ async function sendChatMessage() {
     const youText = currentLang === 'en' ? 'You: ' : '您：';
     userMessage.innerHTML = `
         <div class="message-content">
-            <strong>${youText}</strong> ${question}
+            <strong>${youText}</strong> ${escapeHTML(question)}
         </div>
     `;
     chatContainer.appendChild(userMessage);
@@ -909,7 +933,7 @@ async function sendChatMessage() {
             const aiTextResponse = currentLang === 'en' ? 'AI: ' : 'AI：';
             aiMessage.innerHTML = `
                 <div class="message-content">
-                    <strong>${aiTextResponse}</strong> ${data.answer}
+                    <strong>${aiTextResponse}</strong> ${purifyHTML(data.answer)}
                 </div>
             `;
             chatContainer.appendChild(aiMessage);
@@ -3249,7 +3273,7 @@ async function startInterpretation() {
                     const originalContent = text ? text : data.original_content;
                     DOM.originalContent.innerHTML = `
                         <div style="width: 100%; min-height: 400px; padding: 15px; background: #f8f9fa; border-radius: 8px; overflow: auto;">
-                            <div style="white-space: pre-wrap; word-break: break-all;">${originalContent}</div>
+                            <div style="white-space: pre-wrap; word-break: break-all;">${escapeHTML(originalContent)}</div>
                         </div>
                     `;
                     // 设置非PDF文件的原文展示样式
@@ -3262,7 +3286,7 @@ async function startInterpretation() {
                 DOM.interpretationContent.style.width = '100%';
                 DOM.interpretationContent.style.height = '56.25vw';
                 DOM.interpretationContent.style.overflow = 'auto';
-                DOM.interpretationContent.innerHTML = formatInterpretation(data.interpretation);
+                DOM.interpretationContent.innerHTML = purifyHTML(formatInterpretation(data.interpretation));
                 
                 // 显示推荐论文
                 displayRecommendations(data.recommendations || []);
@@ -4192,7 +4216,7 @@ async function generatePaperCharts(originalContent, interpretation) {
                                         return tableHtml;
                                     });
                                     
-                                    contentContainer.innerHTML = htmlContent;
+                                    contentContainer.innerHTML = purifyHTML(htmlContent);
                                     container.appendChild(contentContainer);
                                 } else {
                                     // 对于其他类型，使用mermaid渲染
@@ -6125,7 +6149,7 @@ function showFullScreenInterpretation(originalContent, interpretation, chartsDat
     interpretationPanel.innerHTML = `
         <h2 style="color: #28a745; margin-bottom: 20px;">AI解读</h2>
         <div style="font-size: 14px; line-height: 1.6;">
-            ${formatInterpretation(interpretation)}
+            ${purifyHTML(formatInterpretation(interpretation))}
         </div>
     `;
     
@@ -6305,7 +6329,7 @@ function displayChartsForFullScreen(chartsData) {
                 
                 return tableHtml;
             });
-            contentContainer.innerHTML = htmlContent;
+            contentContainer.innerHTML = purifyHTML(htmlContent);
             chartContainer.appendChild(contentContainer);
         } else {
             // 其他图表类型，使用mermaid
@@ -6458,7 +6482,7 @@ function zoomChart(chartType, chartTitle, button) {
             
             return tableHtml;
         });
-        contentContainer.innerHTML = htmlContent;
+        contentContainer.innerHTML = purifyHTML(htmlContent);
         chartContainer.appendChild(contentContainer);
     } else {
         // 其他图表类型，使用mermaid
@@ -6781,7 +6805,7 @@ async function generatePaperChartsForFullScreen(originalContent, interpretation)
                                         return tableHtml;
                                     });
                                     
-                                    contentContainer.innerHTML = htmlContent;
+                                    contentContainer.innerHTML = purifyHTML(htmlContent);
                                     chartContainer.appendChild(contentContainer);
                                 } else {
                                     // 对于其他类型，使用mermaid渲染

@@ -15,13 +15,15 @@ import time
 import io
 
 # 配置日志
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.DEBUG if os.environ.get('FLASK_DEBUG') == '1' else logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-production')
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB限制
-app.config['SESSION_COOKIE_SECURE'] = False
+# HTTPS 部署默认开启 Secure Cookie；若临时用 http 调试，可在 .env 设 SESSION_COOKIE_SECURE=0
+app.config['SESSION_COOKIE_SECURE'] = os.environ.get('SESSION_COOKIE_SECURE', '1') != '0'
+app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
 # 设置文件存储目录
@@ -29,6 +31,24 @@ app.config['UPLOAD_FOLDER'] = os.path.join(os.getcwd(), 'uploads')
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 CORS(app)
+
+@app.after_request
+def add_security_headers(resp):
+    """浏览器侧基础防护头：禁止 MIME 嗅探、限制内嵌框架、收敛 Referer 与设备权限。"""
+    resp.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    resp.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+    resp.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    resp.headers.setdefault('Permissions-Policy', 'geolocation=(), microphone=(), camera=()')
+    return resp
+
+
+@app.errorhandler(413)
+def request_too_large(error):
+    if request.path.startswith('/api/'):
+        return jsonify({'success': False, 'message': '文件超过 16MB 上限，请压缩或拆分后再上传'}), 413
+    return 'Payload too large', 413
+
+
 
 # API配置
 # 密钥只从环境变量读取，不再写入代码；本地运行时由 .env 提供
@@ -1811,10 +1831,19 @@ def get_latest_interpretation():
         logger.error(f"获取最新解读内容失败: {str(e)}")
         return jsonify({'success': False, 'message': '获取过程中发生错误'}), 500
 
-if __name__ == '__main__':
-    port = int(os.environ.get('PORT', 5002))
-    app.run(host='0.0.0.0', port=port, debug=True)
+@app.route('/robots.txt')
+def robots_txt():
+    """屏蔽接口与上传目录，减少扫描器对 /api 的无意义探测。"""
+    body = "User-agent: *\nDisallow: /api/\nDisallow: /uploads/\nAllow: /\n"
+    return app.response_class(body, mimetype='text/plain')
+
 
 @app.route('/favicon.ico')
 def favicon():
-    return send_from_directory('/www/wwwroot/ansapra.com', 'favicon.ico', mimetype='image/vnd.microsoft.icon')
+    favicon_dir = os.environ.get('FAVICON_DIR', os.path.join(app.root_path, 'static'))
+    return send_from_directory(favicon_dir, 'favicon.ico', mimetype='image/vnd.microsoft.icon')
+
+
+if __name__ == '__main__':
+    port = int(os.environ.get('PORT', 5002))
+    app.run(host='0.0.0.0', port=port, debug=os.environ.get('FLASK_DEBUG') == '1')

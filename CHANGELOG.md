@@ -3,6 +3,25 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] — 2026-11-29
+
+Hardening release: the browser no longer trusts model output as markup, session cookies are Secure by default, and the app answers scanner noise with proper headers instead of bare 404s.
+
+### Security
+- **Stored XSS closed on the client side.** `static/js/main.js` now passes every model- or document-derived string through `purifyHTML()` before it reaches `innerHTML`; DOMPurify is loaded in `index.html` with a regex fallback that strips `<script>`, `<style>` and inline `on*` handlers. Chat input is HTML-escaped, and the PDF name plus extracted paper text are escaped rather than interpolated raw.
+- `SESSION_COOKIE_SECURE` now defaults to `true` (set `SESSION_COOKIE_SECURE=0` only for plain-http debugging); `SESSION_COOKIE_HTTPONLY` is enabled.
+- Added `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` response headers.
+- Log level defaults to `INFO`; `DEBUG` only when `FLASK_DEBUG=1`, so uploaded paper text is no longer written to the log by default.
+- Oversized uploads now return a JSON `413` message instead of a bare error page.
+
+### Fixed
+- `app.run()` no longer hardcodes `debug=True`; it follows `FLASK_DEBUG`.
+- `/favicon.ico` no longer hardcodes `/www/wwwroot/ansapra.com`; the directory comes from `FAVICON_DIR`, defaulting to the project's own `static/` folder.
+- The `if __name__ == '__main__'` block moved to the end of `app.py`, so every route registers before the server starts.
+
+### Added
+- `/robots.txt` keeps crawlers out of `/api/` and `/uploads/`.
+
 ## [1.1.0] — 2026-11-28
 
 Security-hardening and open-source readiness release. The API key is no longer in the repository, the model-spending routes are rate-limited, and the project is documented far enough for an outside developer to pick it up.
