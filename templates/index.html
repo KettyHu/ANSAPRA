@@ -3,8 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#FAF9F5">
     <title>ANSAPRA - 高中生自然科学论文自适应阅读智能体</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
     <!-- PDF.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -36,6 +38,7 @@
     </script>
     <!-- 字体链接，包含中文字体和英文字体 -->
     <link href="https://fonts.googleapis.com/css2?family=Microsoft+YaHei:wght@300;400;700&family=Ma+Shan+Zheng&family=ZCOOL+QingKe+HuangYou&family=Eczar:wght@400;500;600;700&family=Cabin:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
     <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
     <link rel="shortcut icon" href="/static/favicon.ico" type="image/x-icon">
 </head>
@@ -121,7 +124,12 @@
         <header class="header">
             <div class="header-content">
                 <div class="logo-section">
-                    <img src="/logo.png" class="logo-icon">
+                    <svg class="logo-icon" viewBox="0 0 40 40" role="img" aria-label="ANSAPRA">
+                        <rect x="1.5" y="1.5" width="37" height="37" rx="4" fill="none" stroke="#0F4C43" stroke-width="1.2"/>
+                        <path d="M20 8.5 L29.5 31.5" stroke="#0F4C43" stroke-width="1.5"/>
+                        <path d="M20 8.5 L10.5 31.5" stroke="#0F4C43" stroke-width="1.5"/>
+                        <path d="M13.5 23.5 H26.5" stroke="#A9803E" stroke-width="1.1"/>
+                    </svg>
                     <div class="logo-text">
                         <h1 class="logo">ANSAPRA</h1>
                         <p class="tagline" data-i18n="tagline">高中生自然科学论文自适应阅读智能体</p>

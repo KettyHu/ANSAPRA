@@ -3,6 +3,25 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — 2026-11-30
+
+Visual overhaul. The interface is rebuilt as an editorial, journal-style layout: paper-warm canvas, serif display type, hairline rules and a single deep-green accent. No markup structure, route, script or copy was changed, so every feature behaves exactly as before.
+
+### Changed
+- **New presentation layer `static/css/premium.css`**, loaded after the legacy sheet. All overrides are scoped to the existing classes, so nothing in `main.js`, `settings.js` or `language.js` needed to change.
+- **Typography**: `Noto Serif SC` for page titles, section headings and modal titles; `Inter` for interface text. Numerals and labels use small caps with wide letter-spacing.
+- **Header**: translucent sticky bar with a hairline border, letter-spaced wordmark, and an animated underline as the navigation indicator instead of coloured pills.
+- **Page frame**: each page opens with a numbered eyebrow (`01`–`04`), a display-size serif title and a single hairline rule; the introduction page carries a large outlined wordmark as a decorative backdrop.
+- **Content**: shadowed cards became hairline-separated editorial sections with a 2.05 line-height for body copy; buttons are square-cornered, ink-filled for primary actions and hairline-outlined for secondary ones.
+- **Surfaces**: the upload area, results, settings and search blocks share one warm-white surface with a single soft shadow; the upload drop zone carries a faint specimen grid.
+- **Auth modal**: deep overlay, warm paper card, wide serif heading, pill language switchers, full-width primary action.
+
+### Added
+- Inline SVG monogram in the header. The template previously pointed at `/logo.png`, which returns 404 on the server, so the header showed a broken image.
+
+### Fixed
+- Plain `.btn` elements (such as the logout button) no longer fall back to the browser's default grey button face.
+
 ## [1.1.1] — 2026-11-29
 
 Hardening release: the browser no longer trusts model output as markup, session cookies are Secure by default, and the app answers scanner noise with proper headers instead of bare 404s.
