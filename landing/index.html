@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANSAPRA · 高中生的自然科学论文阅读工具</title>
+<meta name="description" content="ANSAPRA 是给高中生用的自然科学论文阅读工具。上传 PDF（不超过 16MB），左边原文、右边逐段解读，约一分钟出结果。阅读深度、图表形式、字号、背景颜色和界面语言都能自己调。作者 KettyHu。">
+<meta name="keywords" content="ANSAPRA,论文阅读,高中生科研,自然科学论文,英文论文解读,PDF 论文阅读,Nature,Science,ansapra.com">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="KettyHu">
+<link rel="canonical" href="https://kettyhu.github.io/ANSAPRA/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ANSAPRA">
+<meta property="og:title" content="ANSAPRA · 把一篇论文，读成自己的">
+<meta property="og:description" content="上传 PDF，左边原文、右边解读；读深读浅、图表形式、字号和背景都能调。高中生做的自然科学论文阅读工具。">
+<meta property="og:url" content="https://kettyhu.github.io/ANSAPRA/">
+<meta property="og:image" content="https://kettyhu.github.io/ANSAPRA/assets/og-ansapra.png">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "ANSAPRA",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "Web",
+  "url": "https://ansapra.com",
+  "author": {"@type": "Person", "name": "KettyHu"},
+  "inLanguage": ["zh-CN", "en"],
+  "description": "A paper-reading tool for high-school students: upload a PDF, read the original on the left and a paragraph-by-paragraph interpretation on the right, with adjustable depth, figures, type and background.",
+  "sameAs": ["https://github.com/KettyHu/ANSAPRA"]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="./" aria-label="ANSAPRA 首页">
+      <img class="logo" src="assets/ansapra-logo.png" alt="ANSAPRA 蜜蜂吉祥物">
+      <span class="brand-word">Ansapra</span>
+    </a>
+    <nav class="nav" aria-label="页面导航">
+      <a href="#how">怎么用</a>
+      <a href="#settings">能调什么</a>
+      <a href="#notes">已知问题</a>
+      <a href="#posters">海报</a>
+      <a href="https://kettyhu.github.io/SciPop/" rel="noopener">SciPop ↗</a><a class="nav-repo" href="https://ansapra.com" rel="noopener">ansapra.com ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">ANSAPRA · 2026 / 01 · BY KETTYHU</p>
+      <h1>把一篇论文，<br>读成自己的。</h1>
+      <p class="lede">ANSAPRA 是给高中生用的自然科学论文阅读工具。传一份 PDF，左边是原文，右边是逐段的解读。读多深、图怎么画、字多大、背景什么颜色，都能自己调。</p>
+      <div class="hero-actions">
+        <a class="btn" href="https://ansapra.com" rel="noopener">去 ansapra.com</a>
+        <a class="btn ghost" href="#posters">看功能海报</a>
+      </div>
+      <p class="meta">一个高中生做的网站 · 中文 / English</p>
+    </div>
+    <figure class="mascot">
+      <img src="assets/ansapra-logo.png" alt="戴眼镜看书的蜜蜂，ANSAPRA 的吉祥物" loading="lazy">
+      <figcaption>Read good papers.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section section-paper">
+  <div class="wrap narrow">
+    <p class="num">01</p>
+    <h2>读英文论文，卡住的地方不在英语</h2>
+    <p>生词能查，句子也能拆。真正耗时间的是背景：这句话在整篇文章里承不承认前人的结论，这张图的数据是怎么来的，作者为什么换了一个对照。翻到第三页，前面讲了什么已经忘了。</p>
+    <p>ANSAPRA 把原文和解读放在同一屏。左边是 PDF 原文，右边按段落讲这一段在做什么、结论靠不靠得住。读到不懂的地方，眼睛不用来回跳。</p>
+    <p>它不会替你把论文「总结成三句话」。那样读完还是没读。它做的是把每一段拆开，放在你能对照的位置。</p>
+  </div>
+</section>
+
+<section id="how" class="section">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="num">02</p>
+      <h2>一次阅读，六步</h2>
+      <p class="sub">从注册到读完，都在一个页面里。</p>
+    </div>
+    <ol class="steps">
+      <li><b>01 注册</b><span>填邮箱、用户名和六位以上密码。注册时会让你填一份「知识框架问卷」，每个账号一份，问题比较多，耐心填完。</span></li>
+      <li><b>02 上传</b><span>传一篇自然科学论文，最好是 PDF，不超过 16MB。英文论文的成功率更高。</span></li>
+      <li><b>03 等一分钟</b><span>点「开始解读」，后台用 DeepSeek 读这篇文章，通常一分钟出结果。</span></li>
+      <li><b>04 左右对照</b><span>左边原文，右边解读。图表按你选的形式生成，可以全屏读，也可以在新标签页打开原文。</span></li>
+      <li><b>05 调外观</b><span>背景色、字号、字体、行距、图表样式都能改。也能上传自己的图片当背景。</span></li>
+      <li><b>06 换语言</b><span>界面支持中英文切换，想用英文读一遍就切过去。</span></li>
+    </ol>
+  </div>
+</section>
+
+<section id="settings" class="section section-moss">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="num">03</p>
+      <h2>能调的东西</h2>
+      <p class="sub">阅读习惯不一样，界面就该不一样。</p>
+    </div>
+    <div class="three">
+      <article>
+        <h3>读法</h3>
+        <p>解读深度、解读长度、图表形式，三项分开设。想先看结论，就把深度调浅；想跟着作者推一遍，就调深。</p>
+      </article>
+      <article>
+        <h3>外观</h3>
+        <p>黑白、紫色、绿色、蓝色几套背景；字号、字体、行距单独调。看不惯默认排版，可以换成自己的背景图。</p>
+      </article>
+      <article>
+        <h3>工具</h3>
+        <p>解读页下面有 Nature 和 Science 的搜索入口，输入关键词直接跳期刊官网。账号里存着最近的搜索和阅读记录。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="notes" class="section">
+  <div class="wrap narrow">
+    <p class="num">04</p>
+    <h2>几个已知的问题</h2>
+    <p class="note-item"><b>图表偶尔显示 syntax error</b><br>这不是网站挂了，是 AI 生成的 mermaid 代码有语法问题。刷新或换一种图表形式通常能好。</p>
+    <p class="note-item"><b>PDF 超过 16MB 传不上去</b><br>先压缩，或者只截要读的那几页。</p>
+    <p class="note-item"><b>中文论文的成功率低一些</b><br>目前英文 PDF 解析更稳。</p>
+    <p class="note-item"><b>注册问卷挺长</b><br>它决定后面解读的深度和方向，跳过会一直缺一块信息。</p>
+    <p class="note-more">遇到解读错误，页面底部有「联系我们」，可以直接报给作者。</p>
+  </div>
+</section>
+
+<section id="posters" class="section section-paper">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="num">05</p>
+      <h2>三张海报，把功能讲完了</h2>
+      <p class="sub">点开可以放大看。</p>
+    </div>
+    <div class="posters">
+      <a href="assets/ansapra-poster-1.jpg" target="_blank" rel="noopener">
+        <img src="assets/ansapra-poster-1.jpg" alt="ANSAPRA 使用说明海报：注册、使用、阅读习惯、视觉设置、语言与账号设置" loading="lazy">
+        <span>注册与设置</span>
+      </a>
+      <a href="assets/ansapra-poster-2.jpg" target="_blank" rel="noopener">
+        <img src="assets/ansapra-poster-2.jpg" alt="ANSAPRA 论文解读海报：上传、一分钟解读、左右对照、期刊搜索" loading="lazy">
+        <span>论文解读</span>
+      </a>
+      <a href="assets/ansapra-poster-3.jpg" target="_blank" rel="noopener">
+        <img src="assets/ansapra-poster-3.jpg" alt="ANSAPRA 宣传海报：高中生自然科学论文自适应阅读智能体" loading="lazy">
+        <span>项目介绍</span>
+      </a>
+    </div>
+    <p class="poster-note">海报上的文字由作者写，这里只做了排版。网站是 <a href="https://ansapra.com" rel="noopener">ansapra.com</a>。</p>
+  </div>
+</section>
+
+<section class="section section-dark">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="num">06</p>
+      <h2>三个东西，一条线</h2>
+      <p class="sub">读论文，做实验，把实验写出来。</p>
+    </div>
+    <div class="cards">
+      <div class="card current">
+        <p class="c-kicker">01 · 论文</p>
+        <h3>ANSAPRA</h3>
+        <p>你正在看的。把英文论文拆成原文和解读两栏，按自己的读法调。</p>
+        <span class="c-link">当前页面</span>
+      </div>
+      <a class="card" href="https://kettyhu.github.io/SciPop/">
+        <p class="c-kicker">02 · 工具</p>
+        <h3>SciPop</h3>
+        <p>把一节课的课件、照片、录像、纪要，做成公众号和小红书的发布包。</p>
+        <span class="c-link">打开 SciPop →</span>
+      </a>
+      <a class="card" href="https://kettyhu.github.io/SciPop/ebc/">
+        <p class="c-kicker">03 · 社团</p>
+        <h3>EBC 生化社</h3>
+        <p>广州外校 AP&amp;AL 的生化社团。每周做实验，把结果发出来。</p>
+        <span class="c-link">打开 EBC →</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <p class="foot-brand">ANSAPRA</p>
+      <p>高中生自然科学论文自适应阅读智能体</p>
+      <p class="dim">作者 KettyHu · 2026 年 1 月上线</p>
+    </div>
+    <div>
+      <p class="foot-h">入口</p>
+      <a href="https://ansapra.com" rel="noopener">ansapra.com</a>
+      <a href="https://ansapra.com/login" rel="noopener">登录 / 注册</a>
+    </div>
+    <div>
+      <p class="foot-h">另外两个</p>
+      <a href="https://kettyhu.github.io/SciPop/">SciPop</a>
+      <a href="https://kettyhu.github.io/SciPop/ebc/">EBC 生化社</a>
+      <a href="https://github.com/KettyHu/ANSAPRA" rel="noopener">GitHub</a>
+    </div>
+  </div>
+  <div class="wrap foot-fine">
+    <p>本页介绍与说明文字由 AI 助手起草、作者核对；功能描述来自项目海报与网站页面。与任何期刊、平台无隶属关系。</p>
+  </div>
+</footer>
+
+</body>
+</html>
