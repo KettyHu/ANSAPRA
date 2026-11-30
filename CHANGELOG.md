@@ -3,6 +3,17 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] — 2026-11-30
+
+Hotfix for the `500 Internal Server Error` that appeared right after the 1.2.0 files were uploaded.
+
+### Fixed
+- **`app.py` no longer crashes when `rate_limit.py` is missing.** The import is wrapped, the decorator degrades to a pass-through and a warning is written to the log. Before this fix, uploading `app.py` on its own raised `ModuleNotFoundError: No module named 'rate_limit'` while the module was still sitting only in the repository, so every request returned 500.
+- **`/favicon.ico` falls back to `favicon.png`.** The route used to serve a hard-coded `favicon.ico` that no longer exists, so browsers that request the conventional path got a 404.
+
+### Changed
+- The hosting package now ships six files, `rate_limit.py` included.
+
 ## [1.2.0] — 2026-11-30
 
 Visual overhaul. The interface is rebuilt as an editorial, journal-style layout: paper-warm canvas, serif display type, hairline rules and a single deep-green accent. No markup structure, route, script or copy was changed, so every feature behaves exactly as before.

@@ -69,7 +69,16 @@ ADOBE_CLIENT_ID = os.environ.get('ADOBE_CLIENT_ID')
 from data_manager import data_manager
 
 # 轻量限流（进程内滑动窗口，见 rate_limit.py）
-from rate_limit import limit
+# 该模块是可选的：缺失时退化为不限流，绝不让整站因为一个装饰器 import 失败而 500。
+try:
+    from rate_limit import limit
+except Exception:
+    logger.warning("rate_limit 模块缺失，已以不限流模式启动；请把 rate_limit.py 补传到站点根目录。")
+
+    def limit(name, max_calls, window=3600, scope='ip'):
+        def decorator(fn):
+            return fn
+        return decorator
 
 def create_user(email, username, password, questionnaire=None):
     """创建新用户"""
@@ -1841,7 +1850,10 @@ def robots_txt():
 @app.route('/favicon.ico')
 def favicon():
     favicon_dir = os.environ.get('FAVICON_DIR', os.path.join(app.root_path, 'static'))
-    return send_from_directory(favicon_dir, 'favicon.ico', mimetype='image/vnd.microsoft.icon')
+    if os.path.isfile(os.path.join(favicon_dir, 'favicon.ico')):
+        return send_from_directory(favicon_dir, 'favicon.ico', mimetype='image/vnd.microsoft.icon')
+    # 站点现在用的是 PNG 蜜蜂图标，浏览器直接请求 /favicon.ico 时回退到它，避免 404。
+    return send_from_directory(favicon_dir, 'favicon.png', mimetype='image/png')
 
 
 if __name__ == '__main__':
