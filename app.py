@@ -68,6 +68,14 @@ ADOBE_CLIENT_ID = os.environ.get('ADOBE_CLIENT_ID')
 # 导入数据管理器
 from data_manager import data_manager
 
+# 自适应阅读引擎（API v2）
+# 独立包，只依赖标准库；任何导入/注册失败都只丢功能，不让整站 500。
+try:
+    from adaptive import adaptive_bp
+    app.register_blueprint(adaptive_bp)
+except Exception as _adaptive_error:  # pragma: no cover - defensive
+    logger.warning(f"adaptive 模块不可用，已跳过注册：{_adaptive_error}")
+
 # 轻量限流（进程内滑动窗口，见 rate_limit.py）
 # 该模块是可选的：缺失时退化为不限流，绝不让整站因为一个装饰器 import 失败而 500。
 try:
@@ -1155,6 +1163,21 @@ def interpret():
         
         data_manager.add_to_history(session['user_email'], history_item)
 
+        # 自适应阅读计划：把同一次解读切成单元，给出每段的阅读模式与难度。
+        # 失败不影响解读本身返回。
+        adaptive_payload = None
+        try:
+            from adaptive import get_engine
+            adaptive_payload = get_engine().prepare(
+                session['user_email'],
+                paper_content,
+                title=str(file_info or '')[:120],
+                language=language,
+                questionnaire=user.get('questionnaire', {})
+            )
+        except Exception as adaptive_error:
+            logger.warning(f"adaptive prepare failed: {adaptive_error}")
+
         # 简化推荐搜索
         recommendations = []
 
@@ -1165,6 +1188,7 @@ def interpret():
             'file_info': file_info,
             'is_scanned': is_scanned_pdf,
             'pdf_warning': pdf_warning if is_scanned_pdf else None,
+            'adaptive': adaptive_payload,
             'timestamp': datetime.now().isoformat()
         })
 

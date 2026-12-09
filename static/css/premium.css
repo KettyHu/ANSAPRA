@@ -89,7 +89,7 @@ body a:hover {
 /* ---------- header ------------------------------------------------------ */
 
 body .header {
-    background: rgba(250, 249, 245, 0.82);
+    background: var(--paper);
     -webkit-backdrop-filter: blur(16px) saturate(1.1);
     backdrop-filter: blur(16px) saturate(1.1);
     border-bottom: 1px solid var(--line);
@@ -326,12 +326,7 @@ body .page-content h3 {
 
 body .content-section h3::after {
     content: "";
-    display: block;
-    width: 28px;
-    height: 1px;
-    margin-top: 12px;
-    background: var(--accent);
-    opacity: 0.55;
+    display: none;
 }
 
 /* ---------- surfaces ---------------------------------------------------- */
@@ -885,4 +880,1693 @@ body .warning-text {
     * {
         transition-duration: 0.01ms !important;
     }
+}
+
+
+/* ==========================================================================
+   Revision 2 — header, search cards, contact modal, cookie bar, guide lists
+   ========================================================================== */
+
+/* ---------- header: bee mark, one compact row --------------------------- */
+
+body .header-content {
+    padding: 11px 34px;
+    gap: 22px;
+    min-height: 0;
+}
+
+body .logo-section {
+    gap: 11px;
+    align-items: center;
+}
+
+body .logo-icon {
+    display: none;
+}
+
+body .logo-bee {
+    width: 27px;
+    height: 27px;
+    flex: none;
+    display: block;
+    border-radius: 50%;
+    object-fit: contain;
+    background: transparent;
+    filter: saturate(1.02);
+}
+
+body .logo {
+    font-size: 18px;
+    letter-spacing: 0.17em;
+    line-height: 1.1;
+}
+
+body .tagline {
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    margin-top: 1px;
+    color: var(--muted);
+}
+
+body .header .nav-link {
+    font-size: 12.5px;
+    padding: 6px 2px;
+}
+
+body .user-info {
+    display: none;
+}
+
+body .footer-logout {
+    font: inherit;
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    padding: 0 0 1px;
+    cursor: pointer;
+    transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+body .footer-logout:hover {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+}
+
+/* ---------- related-paper search cards --------------------------------- */
+
+body .recommendations-section h4 {
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink);
+    margin-bottom: 14px;
+}
+
+body .search-platforms {
+    gap: 16px;
+}
+
+body .search-platform {
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 22px 24px;
+    box-shadow: none;
+    transition: border-color 0.25s var(--ease);
+}
+
+body .search-platform:hover {
+    border-color: var(--line-2);
+    transform: none;
+    box-shadow: none;
+}
+
+body .search-platform h5 {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 14px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+body .search-input-group {
+    gap: 8px;
+}
+
+body .search-input {
+    height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 13px;
+    font-family: var(--sans);
+    padding: 0 14px;
+    letter-spacing: 0.01em;
+}
+
+body .search-input:focus {
+    border-color: var(--accent);
+    box-shadow: none;
+    outline: none;
+}
+
+body .search-btn {
+    background: var(--ink) !important;
+    border: 1px solid var(--ink) !important;
+    color: #fff !important;
+    border-radius: 2px;
+    height: 40px;
+    padding: 0 18px;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    box-shadow: none;
+    white-space: nowrap;
+}
+
+body .search-btn:hover {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+}
+
+body .search-hint {
+    margin-top: 12px;
+    font-size: 11.5px;
+    line-height: 1.65;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+}
+
+/* ---------- contact / legal modals ------------------------------------- */
+
+body .modal-header {
+    background: transparent;
+    border-bottom: 1px solid var(--line);
+    padding: 16px 26px 14px;
+}
+
+body .modal-header h3,
+body .modal-header h4,
+body .modal-header span {
+    font-family: var(--serif) !important;
+    font-size: 17px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.06em;
+    color: var(--ink) !important;
+}
+
+body .modal-header .close,
+body .modal-header .close-btn {
+    color: var(--muted);
+    font-size: 18px;
+}
+
+body .modal-body {
+    padding: 22px 26px 26px;
+}
+
+body .modal-body h4 {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 12px;
+}
+
+body .modal-body h5 {
+    font-family: var(--sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink);
+    margin: 24px 0 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+}
+
+body .modal-body h6 {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    margin: 12px 0 4px;
+}
+
+body .modal-body p,
+body .modal-body li {
+    font-size: 13.5px;
+    line-height: 1.8;
+    color: var(--ink-2);
+}
+
+body .modal-body ul {
+    padding-left: 16px;
+    margin: 8px 0;
+}
+
+body .modal-body li {
+    margin: 4px 0;
+}
+
+body .modal-body li strong {
+    color: var(--ink);
+    font-weight: 500;
+}
+
+body .modal-body a {
+    color: var(--accent);
+    border-bottom: 1px solid rgba(15, 76, 67, 0.3);
+}
+
+body .contact-method {
+    text-align: left !important;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.5);
+}
+
+body .response-time {
+    margin: 18px 0 0 !important;
+    padding: 14px 16px !important;
+    border: 1px solid var(--line) !important;
+    border-left: 2px solid var(--gold) !important;
+    border-radius: 2px !important;
+    background: var(--paper-2) !important;
+}
+
+/* ---------- guide page typography -------------------------------------- */
+
+body #instructions-page .content-section h3 {
+    padding-left: 0;
+}
+
+body #instructions-page .content-section h4 {
+    position: static;
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    margin: 26px 0 8px;
+    padding-left: 0;
+}
+
+body #instructions-page .content-section h4::before {
+    display: none;
+}
+
+body #instructions-page .content-section ul {
+    list-style: none;
+    padding-left: 0;
+    margin: 6px 0 0;
+}
+
+body #instructions-page .content-section li {
+    position: relative;
+    padding-left: 16px;
+    margin: 7px 0;
+    font-size: 13.5px;
+    line-height: 1.85;
+    color: var(--ink-2);
+}
+
+body #instructions-page .content-section li::before {
+    content: "";
+    position: absolute;
+    left: 1px;
+    top: 0.92em;
+    width: 6px;
+    height: 1px;
+    background: var(--gold);
+}
+
+body #instructions-page .content-section li strong {
+    color: var(--ink);
+    font-weight: 600;
+    margin-right: 0.45em;
+}
+
+/* ---------- cookie bar ------------------------------------------------- */
+
+.cookie-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9999;
+    background: var(--paper);
+    border-top: 1px solid var(--line-2);
+    box-shadow: 0 -10px 28px rgba(17, 23, 26, 0.07);
+    font-family: var(--sans);
+}
+
+.cookie-inner {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 13px 34px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.cookie-text {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ink-2);
+    letter-spacing: 0.02em;
+    flex: 1;
+    min-width: 320px;
+}
+
+.cookie-link {
+    color: var(--accent);
+    border-bottom: 1px solid rgba(15, 76, 67, 0.35);
+}
+
+.cookie-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.cookie-btn {
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    padding: 7px 16px;
+    border-radius: 2px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: all 0.2s var(--ease);
+}
+
+.cookie-accept {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+}
+
+.cookie-accept:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.cookie-settings {
+    border-color: var(--line-2);
+    color: var(--ink);
+}
+
+.cookie-settings:hover {
+    border-color: var(--muted);
+}
+
+.cookie-reject {
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.cookie-reject:hover {
+    color: var(--danger);
+}
+
+@media (max-width: 720px) {
+    body .header-content { padding: 9px 18px; gap: 12px; }
+    body .logo { font-size: 16px; }
+    body .tagline { display: none; }
+    .cookie-inner { padding: 12px 18px; }
+    .cookie-text { min-width: 100%; font-size: 11.5px; }
+}
+
+/* ---------- editorial plates (intro page) ------------------------------ */
+
+body #intro-page .figure-band {
+    margin: 0 0 44px;
+    padding: 0 34px;
+    max-width: 1180px;
+}
+
+body #intro-page .figure-band img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 2px;
+}
+
+body #intro-page .figure-aside {
+    float: right;
+    width: 246px;
+    margin: 6px 0 20px 34px;
+}
+
+body #intro-page .figure-aside img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 2px;
+}
+
+body #intro-page figure figcaption {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px solid var(--line);
+    font-family: var(--sans);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+body #intro-page figure figcaption span {
+    flex: none;
+    color: var(--gold);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+body #intro-page figure figcaption em {
+    font-style: normal;
+}
+
+body #intro-page .page-content {
+    max-width: 980px;
+}
+
+body #intro-page .page-content p,
+body #intro-page .content-section p {
+    max-width: 64ch;
+    text-align: justify;
+    text-justify: inter-ideograph;
+    hyphens: auto;
+}
+
+body #intro-page .content-section {
+    margin-bottom: 46px;
+}
+
+body #intro-page .page-content > .content-section:last-child {
+    margin-bottom: 8px;
+}
+
+@media (max-width: 860px) {
+    body #intro-page .figure-band { padding: 0 20px; margin-bottom: 30px; }
+    body #intro-page .figure-aside {
+        float: none;
+        width: 100%;
+        margin: 0 0 22px;
+    }
+    body #intro-page .figure-aside img { aspect-ratio: 16 / 9; }
+    body #intro-page .page-content p { max-width: none; text-align: left; }
+}
+
+/* ==========================================================================
+   Revision 4 — guide entries stacked as label / description rows,
+   interface typography lock, notification restyle
+   ========================================================================== */
+
+/* --- interface typography: never let a reader font leak into the chrome --- */
+
+body,
+body input,
+body textarea,
+body select,
+body button,
+body .main-nav .nav-link,
+body .settings-tab,
+body .modal-header h3,
+body .footer-link {
+    font-family: var(--sans);
+}
+
+/* --- guide page: each item is a labelled row, not a dash bullet ---------- */
+
+body #instructions-page .content-section ul {
+    margin: 12px 0 0;
+    padding-left: 0;
+    list-style: none;
+}
+
+body #instructions-page .content-section li {
+    position: static;
+    display: block;
+    padding: 11px 0 13px;
+    margin: 0;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--ink-2);
+}
+
+body #instructions-page .content-section li:first-child {
+    border-top: 0;
+    padding-top: 5px;
+}
+
+body #instructions-page .content-section li::before,
+body #instructions-page .content-section li::marker {
+    content: none;
+    display: none;
+}
+
+body #instructions-page .content-section li > strong {
+    display: block;
+    margin: 0 0 4px;
+    font-family: var(--sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    line-height: 1.6;
+    color: var(--ink);
+    text-transform: none;
+}
+
+body #instructions-page .content-section li > strong > span {
+    display: inline;
+}
+
+body #instructions-page .content-section li > span,
+body #instructions-page .content-section li > p {
+    display: block;
+    font-size: 13px;
+    line-height: 1.85;
+    color: var(--ink-2);
+}
+
+/* nested enumerations keep their numbers, but tight and quiet */
+
+body #instructions-page .content-section li ol,
+body #instructions-page .content-section li ul {
+    margin: 6px 0 0;
+}
+
+/* --- notifications ------------------------------------------------------- */
+
+body .notification {
+    top: 24px !important;
+    right: 24px !important;
+    padding: 12px 20px !important;
+    border-radius: 2px !important;
+    border-left: 2px solid var(--gold) !important;
+    background: var(--ink) !important;
+    box-shadow: 0 16px 40px rgba(17, 23, 26, 0.18) !important;
+    font-family: var(--sans) !important;
+    font-size: 12.5px !important;
+    font-weight: 400 !important;
+    letter-spacing: 0.03em;
+    line-height: 1.6;
+}
+
+body .notification-success { border-left-color: var(--accent) !important; }
+body .notification-error { border-left-color: #8a3d2f !important; }
+body .notification-info { border-left-color: var(--gold) !important; }
+
+/* The reader settings used to be written straight onto <body> by three
+   different scripts. They are now scoped to the article area, and this rule
+   keeps the page canvas on the warm paper surface even if an older path
+   still sets a body colour. */
+body {
+    background-color: var(--paper) !important;
+    font-family: var(--sans) !important;
+    font-size: 16px !important;
+    line-height: 1.6 !important;
+    letter-spacing: 0 !important;
+}
+
+/* --- intro page: calmer paragraph rhythm -------------------------------- */
+
+body #intro-page .content-section p,
+body #intro-page .page-content p {
+    text-align: left;
+    text-justify: auto;
+    line-height: 1.95;
+    margin: 0 0 20px;
+    letter-spacing: 0.01em;
+}
+
+body #intro-page .content-section h3 {
+    margin-bottom: 18px;
+}
+
+/* --- removing the last traces of the default blue chrome ----------------- */
+
+body .btn-primary,
+body .btn-primary:hover,
+body .btn-primary:focus,
+body .modal-footer .btn-primary,
+body .primary-btn,
+body .submit-btn {
+    background: var(--accent) !important;
+    border: 1px solid var(--accent) !important;
+    border-radius: 2px !important;
+    color: #fff !important;
+    box-shadow: none !important;
+}
+
+body .btn-secondary,
+body .btn-outline,
+body .cancel-btn {
+    background: transparent !important;
+    border: 1px solid var(--line-2) !important;
+    border-radius: 2px !important;
+    color: var(--ink) !important;
+}
+
+body .modal-header {
+    background: transparent !important;
+    border-bottom: 1px solid var(--line) !important;
+    padding: 18px 24px 14px;
+}
+
+body .modal-header h3 {
+    font-family: var(--serif) !important;
+    font-size: 19px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em;
+    color: var(--ink) !important;
+}
+
+body .modal-header .close-btn,
+body .modal-header .modal-close,
+body .modal-header .close,
+body .modal-close-btn {
+    color: var(--muted) !important;
+    background: transparent !important;
+    border: 0 !important;
+    font-size: 18px !important;
+    line-height: 1;
+}
+
+body .modal-body a,
+body .modal-content a {
+    color: var(--accent) !important;
+    border-bottom: 1px solid rgba(15, 76, 67, 0.28);
+}
+
+body hr {
+    border: 0 !important;
+    border-top: 1px solid var(--line) !important;
+}
+
+body .contact-method {
+    background: var(--paper-2, #f5f3ec) !important;
+    border: 1px solid var(--line) !important;
+    border-left: 2px solid var(--gold) !important;
+    border-radius: 2px !important;
+    padding: 14px 18px !important;
+}
+
+body .response-time {
+    background: #f5f3ec !important;
+    border: 1px solid var(--line) !important;
+    border-left: 2px solid var(--accent) !important;
+    border-radius: 2px !important;
+}
+
+body .modal textarea:focus,
+body .modal input:focus,
+body input:focus,
+body textarea:focus {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px rgba(15, 76, 67, 0.08) !important;
+}
+
+/* --- modal frame: fixed height, quiet scroll, sticky footer ------------- */
+
+body .modal-content {
+    max-height: 84vh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    border-radius: 2px !important;
+    box-shadow: 0 30px 70px rgba(17, 23, 26, 0.18) !important;
+}
+
+body .modal-body {
+    overflow-y: auto !important;
+    flex: 1 1 auto !important;
+    padding: 22px 24px 18px !important;
+}
+
+body .modal-body::-webkit-scrollbar,
+body .modal-content::-webkit-scrollbar {
+    width: 5px;
+}
+
+body .modal-body::-webkit-scrollbar-thumb,
+body .modal-content::-webkit-scrollbar-thumb {
+    background: var(--line-2);
+    border-radius: 3px;
+}
+
+body .modal-body::-webkit-scrollbar-track,
+body .modal-content::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+body .modal-footer {
+    flex: none !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+    gap: 10px !important;
+    padding: 14px 24px 18px !important;
+    border-top: 1px solid var(--line) !important;
+    background: var(--paper) !important;
+}
+
+body .modal-footer .btn {
+    min-width: 96px;
+    justify-content: center;
+}
+
+/* --- utility cards: sans labels, no mixed serif/sans within one card ----- */
+
+body .search-platform {
+    border-radius: 2px !important;
+}
+
+body .search-platform h5 {
+    font-family: var(--sans) !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.1em !important;
+    color: var(--ink) !important;
+}
+
+body .search-platform h5 i {
+    font-size: 12px !important;
+}
+
+body .search-platform p,
+body .search-hint,
+body .recommendations-section h4 {
+    font-family: var(--sans) !important;
+}
+
+body .recommendations-section h4 {
+    font-size: 12px !important;
+    letter-spacing: 0.1em !important;
+    font-weight: 600 !important;
+    color: var(--ink) !important;
+}
+
+body .search-input,
+body .search-btn {
+    border-radius: 2px !important;
+    font-family: var(--sans) !important;
+}
+
+/* --- knowledge framework questionnaire: editorial restyle ---------------- */
+/* The questionnaire markup carries inline colours from the old palette,
+   so this pass has to be explicit and use !important. */
+
+body #full-questionnaire-modal .modal-content {
+    max-width: 980px !important;
+    width: 94vw !important;
+    background: var(--paper) !important;
+}
+
+body .questionnaire-section h3 {
+    font-family: var(--serif) !important;
+    font-size: 24px !important;
+    font-weight: 600 !important;
+    color: var(--ink) !important;
+    letter-spacing: 0.01em;
+    margin: 0 0 10px 0 !important;
+}
+
+body .questionnaire-section h4 {
+    font-family: var(--sans) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.14em !important;
+    color: var(--accent) !important;
+    margin: 0 0 18px 0 !important;
+}
+
+body .questionnaire-section p,
+body .questionnaire-section .questionnaire-header p {
+    color: var(--muted) !important;
+    font-size: 13.5px !important;
+    line-height: 1.8 !important;
+}
+
+body .questionnaire-section .question-group {
+    border-bottom: 1px solid var(--line) !important;
+    margin-bottom: 34px !important;
+    padding-bottom: 24px !important;
+}
+
+body .questionnaire-section label {
+    color: var(--ink-2) !important;
+}
+
+body .questionnaire-section .option-item {
+    background: transparent !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 2px !important;
+    padding: 10px 14px !important;
+    margin-bottom: 8px !important;
+    transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+
+body .questionnaire-section .option-item:hover {
+    border-color: var(--line-2) !important;
+}
+
+body .questionnaire-section .option-item:has(input:checked) {
+    border-color: var(--accent) !important;
+    background: color-mix(in srgb, var(--accent) 6%, transparent) !important;
+}
+
+body .questionnaire-section .rating-item {
+    background: var(--paper-2) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 2px !important;
+}
+
+body .questionnaire-section input[type="radio"],
+body .questionnaire-section input[type="checkbox"] {
+    accent-color: var(--accent);
+}
+
+body .questionnaire-section .rating-slider {
+    accent-color: var(--accent);
+}
+
+body .questionnaire-section small,
+body .questionnaire-section .help-text {
+    color: var(--muted) !important;
+}
+
+/* option rows read left to right: radio, then text */
+body .option-item label {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    width: 100%;
+}
+
+body .option-item input[type="radio"],
+body .option-item input[type="checkbox"] {
+    margin: 0 !important;
+    flex: 0 0 auto;
+}
+
+body .option-item span {
+    flex: 1 1 auto;
+    text-align: left;
+}
+
+/* radio rows in the settings tabs */
+body .radio-label {
+    display: flex !important;
+    align-items: center !important;
+    gap: 14px;
+    padding: 12px 16px !important;
+    margin-bottom: 8px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 2px !important;
+    background: transparent !important;
+    cursor: pointer;
+}
+
+body .radio-label:has(input:checked) {
+    border-color: var(--accent) !important;
+    background: color-mix(in srgb, var(--accent) 6%, transparent) !important;
+}
+
+body .radio-label input[type="radio"] {
+    margin: 0 !important;
+    flex: 0 0 auto;
+    accent-color: var(--accent);
+}
+
+body .radio-label > div {
+    flex: 1 1 auto;
+    justify-content: flex-start !important;
+}
+
+/* font library cards: radio top-left, everything else flush left */
+body .font-option {
+    position: relative;
+    display: block !important;
+    padding: 16px 18px 14px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 2px !important;
+    background: transparent !important;
+    cursor: pointer;
+}
+
+body .font-option input[type="radio"] {
+    position: absolute;
+    top: 17px;
+    left: 16px;
+    margin: 0 !important;
+    accent-color: var(--accent);
+}
+
+body .font-option .font-preview {
+    padding-left: 26px;
+}
+
+body .font-option .font-name {
+    text-align: left !important;
+    font-family: var(--sans);
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.05em;
+    color: var(--ink) !important;
+    padding-bottom: 10px !important;
+    border-bottom: 1px solid var(--line) !important;
+    margin-bottom: 12px !important;
+}
+
+body .font-option .font-sample {
+    text-align: left !important;
+    font-size: 15px !important;
+    line-height: 1.8 !important;
+    color: var(--ink) !important;
+}
+
+body .font-option .font-description {
+    text-align: left !important;
+    font-size: 11.5px !important;
+    line-height: 1.6 !important;
+    color: var(--muted) !important;
+    margin-top: 10px !important;
+}
+
+body .font-option:has(input:checked) {
+    border-color: var(--accent) !important;
+    background: color-mix(in srgb, var(--accent) 5%, transparent) !important;
+}
+
+body .font-option input[type="radio"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+body .font-option .font-name::before {
+    display: none !important;
+}
+
+body .font-option .font-preview {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 0 0 26px !important;
+}
+
+body .font-option input[type="radio"]:checked + .font-preview {
+    background: transparent !important;
+    border-color: transparent !important;
+}
+
+body .font-option:hover {
+    border-color: var(--line-2) !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+body .font-option:has(input:checked) {
+    border-color: var(--accent) !important;
+}
+
+/* questionnaire rows: two columns, radio then text */
+body .questionnaire-section .option-item label,
+body .option-item label {
+    display: grid !important;
+    grid-template-columns: auto 1fr !important;
+    align-items: center !important;
+    column-gap: 12px !important;
+    width: 100% !important;
+    text-align: left !important;
+}
+
+body .questionnaire-section .option-item label input,
+body .option-item label input {
+    grid-column: 1 !important;
+    justify-self: start !important;
+    margin: 0 !important;
+    position: static !important;
+}
+
+body .questionnaire-section .option-item label span,
+body .option-item label span {
+    grid-column: 2 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+    text-align: left !important;
+}
+
+body .questionnaire-section .question-group {
+    border-left: 0 !important;
+}
+
+body .questionnaire-section {
+    border-left: 0 !important;
+}
+
+/* rating sliders follow the theme instead of the rainbow ramp */
+body .questionnaire-section .rating-slider,
+body .rating-slider {
+    background: linear-gradient(to right, var(--paper-3), var(--accent)) !important;
+}
+
+body .questionnaire-section .rating-value,
+body .rating-value {
+    color: var(--accent) !important;
+}
+
+body .questionnaire-section .star.active,
+body .rating-stars .star.active {
+    color: var(--gold) !important;
+}
+
+body .font-option input[type="radio"] {
+    width: 14px !important;
+    height: 14px !important;
+    top: 18px !important;
+    left: 16px !important;
+    z-index: 2;
+    background: transparent !important;
+}
+
+body .font-option .font-sample {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+}
+
+body .font-option .font-name {
+    border-bottom: 1px solid var(--line) !important;
+}
+
+/* ---- row layout: control left, label beside it (settings + questionnaire) ---- */
+body .radio-label,
+body .checkbox-label {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 12px 16px !important;
+    margin: 0 0 8px 0 !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 2px !important;
+    background: transparent !important;
+}
+
+body .radio-label input,
+body .checkbox-label input,
+body .option-item input,
+body .question-group input {
+    width: 15px !important;
+    height: 15px !important;
+    min-width: 15px !important;
+    flex: 0 0 15px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    accent-color: var(--accent) !important;
+}
+
+body .radio-label > span,
+body .checkbox-label > span,
+body .option-item > span,
+body .option-item > label > span {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    display: block !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: anywhere !important;
+    text-align: left !important;
+}
+
+body .radio-label .color-swatch,
+body .radio-label .theme-dot,
+body .radio-label small {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+}
+
+body .radio-group.vertical,
+body .settings-container .radio-group,
+body .settings-container .radio-group.vertical {
+    display: block !important;
+    gap: 0 !important;
+    margin: 0 !important;
+}
+
+/* ---- buttons: one shape, centred label, no stray icon box ---- */
+body #fullscreen-button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    text-align: center !important;
+    background: var(--accent) !important;
+    color: var(--paper) !important;
+    border: 1px solid var(--accent) !important;
+    border-radius: 2px !important;
+    padding: 11px 24px !important;
+    font-family: var(--sans) !important;
+    font-size: 12.5px !important;
+    letter-spacing: 0.08em !important;
+    line-height: 1.2 !important;
+    box-shadow: none !important;
+}
+
+body #fullscreen-button:hover {
+    background: var(--accent-2) !important;
+    border-color: var(--accent-2) !important;
+}
+
+body .btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+}
+
+body .modal-footer .btn {
+    min-height: 38px !important;
+    padding: 0 20px !important;
+}
+
+body .btn-primary {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+    color: var(--paper) !important;
+}
+
+body .btn-primary:hover {
+    background: var(--accent-2) !important;
+    border-color: var(--accent-2) !important;
+}
+
+/* reading text colour follows the user's choice */
+body #interpretation-content,
+body .interpretation-content {
+    color: var(--reading-ink, var(--ink-2)) !important;
+}
+
+body #interpretation-content p,
+body #interpretation-content li,
+body #interpretation-content blockquote,
+body .interpretation-content p,
+body .interpretation-content li {
+    color: inherit !important;
+}
+
+/* real paper figure: keep the native ratio, never crop the scale bar */
+body #intro-page .figure-paper {
+    max-width: 980px;
+}
+
+body #intro-page .figure-paper img {
+    aspect-ratio: auto;
+    max-height: 560px;
+    object-fit: contain;
+    background: var(--paper-2);
+}
+
+body #intro-page .figure-paper figcaption em i {
+    font-family: var(--serif);
+    font-style: italic;
+}
+
+/* paper figure: editorial scale, readable caption */
+body #intro-page .figure-paper {
+    max-width: 820px;
+    padding: 0;
+    margin-left: 0;
+}
+
+body #intro-page .figure-paper img {
+    max-height: 470px;
+    border: 1px solid var(--line);
+}
+
+body #intro-page .figure-paper figcaption {
+    font-size: 11.5px;
+    line-height: 1.7;
+    gap: 10px;
+    max-width: 820px;
+}
+
+body #intro-page .figure-paper figcaption em {
+    max-width: 74ch;
+}
+
+/* hero illustration on the introduction page */
+body #intro-page .figure-hero {
+    margin: 0 0 44px 0;
+    padding: 0;
+}
+
+body #intro-page .figure-hero img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 420px;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+}
+
+/* the reading font applies to long-form text, never to the interface */
+body #intro-page .page-content,
+body #instructions-page .page-content,
+body #interpretation-content,
+body .paper-content {
+    font-family: var(--reading-font, inherit);
+}
+
+body #intro-page .page-content :where(p, li, td, blockquote),
+body #instructions-page .page-content :where(p, li, td, blockquote),
+body #interpretation-content :where(p, li, td, blockquote),
+body .paper-content :where(p, li, td, blockquote) {
+    font-family: inherit !important;
+}
+
+body #interpretation-content {
+    font-size: var(--reading-size, 15px) !important;
+    line-height: var(--reading-line, 1.95) !important;
+    letter-spacing: var(--reading-track, normal) !important;
+}
+
+/* ============================================================
+   自适应阅读面板（API v2 / adaptive reader）
+   结构：头部 -> 说明 -> 目录 -> 单元卡 -> 脚注
+   视觉沿用纸面 + 发丝线体系，不使用图标字体，避免豆腐块。
+   ============================================================ */
+.adaptive-panel {
+    margin: 0 0 28px;
+    padding: 22px 24px 18px;
+    background: var(--paper, #faf9f5);
+    border: 1px solid var(--line, rgba(17, 23, 26, .14));
+    border-radius: 3px;
+    color: var(--ink, #11171a);
+    font-family: var(--sans, Inter, system-ui, sans-serif);
+}
+
+.adaptive-panel[hidden] { display: none !important; }
+
+.adaptive-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line, rgba(17, 23, 26, .14));
+}
+
+.adaptive-title {
+    margin: 0 0 4px;
+    font-family: var(--font-display, "Noto Serif SC", serif);
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    color: var(--ink, #11171a);
+}
+
+.adaptive-sub {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--ink-2, #4a5560);
+}
+
+.adaptive-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.adaptive-badge {
+    padding: 3px 9px;
+    border: 1px solid var(--accent, #0f4c43);
+    border-radius: 2px;
+    background: transparent;
+    color: var(--accent, #0f4c43);
+    font-size: 11.5px;
+    letter-spacing: .04em;
+}
+
+.adaptive-chip {
+    padding: 3px 9px;
+    border: 1px solid var(--line, rgba(17, 23, 26, .14));
+    border-radius: 2px;
+    font-size: 11.5px;
+    color: var(--ink-2, #4a5560);
+    font-variant-numeric: tabular-nums;
+}
+
+.adaptive-banner {
+    list-style: none;
+    margin: 14px 0 4px;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+}
+
+.adaptive-banner-item {
+    position: relative;
+    padding-left: 14px;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--ink-2, #4a5560);
+}
+
+.adaptive-banner-item::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 9px;
+    width: 5px;
+    height: 1px;
+    background: var(--accent, #0f4c43);
+}
+
+.adaptive-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    align-items: center;
+    margin: 16px 0 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line, rgba(17, 23, 26, .14));
+}
+
+.adaptive-toc-label {
+    font-size: 11.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--ink-3, #6d7883);
+}
+
+.adaptive-toc-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.adaptive-toc-item {
+    min-width: 26px;
+    padding: 4px 7px;
+    border: 1px solid var(--line, rgba(17, 23, 26, .18));
+    border-radius: 2px;
+    background: transparent;
+    color: var(--ink-2, #4a5560);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.adaptive-toc-item:hover { border-color: var(--accent, #0f4c43); color: var(--accent, #0f4c43); }
+.adaptive-toc-item.adaptive-nav-mastered { opacity: .45; }
+.adaptive-toc-item.adaptive-nav-support { border-color: var(--accent, #0f4c43); color: var(--accent, #0f4c43); }
+
+.adaptive-list {
+    display: grid;
+    gap: 10px;
+}
+
+.adaptive-card {
+    border: 1px solid var(--line, rgba(17, 23, 26, .14));
+    border-radius: 3px;
+    padding: 13px 15px 12px;
+    background: var(--paper-2, #f5f3ee);
+}
+
+.adaptive-card.is-open { border-color: var(--accent, #0f4c43); }
+
+.adaptive-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.adaptive-card-left,
+.adaptive-card-right {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.adaptive-type {
+    padding: 2px 7px;
+    border-radius: 2px;
+    background: rgba(15, 76, 67, .08);
+    color: var(--accent, #0f4c43);
+    font-size: 11px;
+    letter-spacing: .04em;
+}
+
+.adaptive-type-evidence { background: rgba(169, 128, 62, .14); color: #7a5a1f; }
+.adaptive-type-term { background: rgba(17, 23, 26, .06); color: var(--ink-2, #4a5560); }
+.adaptive-type-context { background: rgba(17, 23, 26, .04); color: var(--ink-3, #6d7883); }
+
+.adaptive-mode {
+    font-size: 11.5px;
+    color: var(--ink, #11171a);
+    letter-spacing: .02em;
+}
+
+.adaptive-nav {
+    font-size: 11px;
+    color: var(--ink-3, #6d7883);
+}
+
+.adaptive-nav-support { color: var(--accent, #0f4c43); }
+.adaptive-nav-mastered { opacity: .55; }
+
+.adaptive-stat {
+    font-size: 11px;
+    color: var(--ink-3, #6d7883);
+    font-variant-numeric: tabular-nums;
+}
+
+.adaptive-preview {
+    margin: 9px 0 10px;
+    font-size: 13.5px;
+    line-height: 1.85;
+    color: var(--ink-2, #4a5560);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.adaptive-card.is-open .adaptive-preview { display: none; }
+
+.adaptive-body[hidden] { display: none !important; }
+
+.adaptive-text {
+    margin: 4px 0 10px;
+    font-size: var(--reading-size, 15px);
+    line-height: var(--reading-line, 1.95);
+    letter-spacing: var(--reading-track, normal);
+    color: var(--reading-ink, var(--ink, #11171a));
+}
+
+.adaptive-terms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.adaptive-terms-label {
+    font-size: 11px;
+    letter-spacing: .08em;
+    color: var(--ink-3, #6d7883);
+}
+
+.adaptive-term {
+    padding: 2px 7px;
+    border: 1px dashed var(--line, rgba(17, 23, 26, .2));
+    border-radius: 2px;
+    font-size: 11.5px;
+    color: var(--ink-2, #4a5560);
+}
+
+.adaptive-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.adaptive-actions .btn {
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 12.5px;
+}
+
+.adaptive-question {
+    margin: 6px 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink, #11171a);
+}
+
+.adaptive-stem {
+    margin: 0 0 10px;
+    padding: 8px 12px;
+    border-left: 2px solid var(--accent, #0f4c43);
+    background: rgba(15, 76, 67, .04);
+    font-size: 12.5px;
+    line-height: 1.8;
+    color: var(--ink-2, #4a5560);
+}
+
+.adaptive-options {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.adaptive-option {
+    padding: 8px 12px;
+    border: 1px solid var(--line, rgba(17, 23, 26, .18));
+    border-radius: 2px;
+    background: transparent;
+    color: var(--ink, #11171a);
+    font-size: 12.5px;
+    line-height: 1.6;
+    text-align: left;
+    cursor: pointer;
+}
+
+.adaptive-option:hover:not(:disabled) { border-color: var(--accent, #0f4c43); }
+.adaptive-option:disabled { cursor: default; opacity: .8; }
+.adaptive-option.is-right { border-color: var(--accent, #0f4c43); background: rgba(15, 76, 67, .07); }
+.adaptive-option.is-wrong { border-color: #a8452f; background: rgba(168, 69, 47, .07); }
+
+.adaptive-verdict {
+    margin: 2px 0 8px;
+    font-size: 12px;
+    line-height: 1.75;
+    color: var(--ink-2, #4a5560);
+}
+
+.adaptive-updated {
+    margin: 8px 0 0;
+    font-size: 11.5px;
+    letter-spacing: .01em;
+    color: var(--accent, #0f4c43);
+    font-variant-numeric: tabular-nums;
+}
+
+.adaptive-error {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #a8452f;
+}
+
+.adaptive-footnote {
+    margin: 14px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--line, rgba(17, 23, 26, .1));
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: var(--ink-3, #6d7883);
+}
+
+@media (max-width: 760px) {
+    .adaptive-panel { padding: 16px 14px 14px; }
+    .adaptive-title { font-size: 17px; }
+    .adaptive-card { padding: 11px 12px 10px; }
+    .adaptive-actions .btn { flex: 1 1 auto; }
+}
+
+/* 阅读区字号/字色优先级修正：
+   premium.css 里 `body .page-content p` 会把所有段落压成 15.5px + --ink-2，
+   自适应面板的正文必须用同等级选择器 + !important 才能吃读到 --reading-* */
+body .page-content .adaptive-text {
+    font-family: var(--reading-font, inherit) !important;
+    font-size: var(--reading-size, 15.5px) !important;
+    line-height: var(--reading-line, 1.95) !important;
+    letter-spacing: var(--reading-track, normal) !important;
+    color: var(--reading-ink, var(--ink, #11171a)) !important;
+    max-width: 74ch;
+}
+
+body .page-content .adaptive-preview {
+    font-size: 13.5px !important;
+    line-height: 1.85 !important;
+    color: var(--ink-2, #4a5560) !important;
+    max-width: none;
+}
+
+body .page-content .adaptive-sub,
+body .page-content .adaptive-banner-item,
+body .page-content .adaptive-question,
+body .page-content .adaptive-verdict,
+body .page-content .adaptive-updated,
+body .page-content .adaptive-error,
+body .page-content .adaptive-footnote {
+    max-width: none;
+}
+
+body .page-content .adaptive-question { font-size: 13px !important; color: var(--ink, #11171a) !important; }
+body .page-content .adaptive-verdict { font-size: 12px !important; }
+body .page-content .adaptive-updated { font-size: 11.5px !important; color: var(--accent, #0f4c43) !important; }
+body .page-content .adaptive-error { font-size: 12px !important; color: #a8452f !important; }
+
+/* 自适应呈现的补充元素 */
+.adaptive-reveal {
+    margin: 2px 0 10px;
+    padding: 4px 10px;
+    border: 1px dashed var(--line, rgba(17, 23, 26, .28));
+    border-radius: 2px;
+    background: transparent;
+    color: var(--ink-2, #4a5560);
+    font-size: 11.5px;
+    cursor: pointer;
+}
+
+.adaptive-reveal:hover { border-color: var(--accent, #0f4c43); color: var(--accent, #0f4c43); }
+
+.adaptive-data {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin: 2px 0 10px;
+}
+
+.adaptive-num {
+    padding: 2px 7px;
+    border-radius: 2px;
+    background: rgba(169, 128, 62, .12);
+    color: #6f5219;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
 }

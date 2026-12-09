@@ -5,9 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#FAF9F5">
     <title>ANSAPRA - 高中生自然科学论文自适应阅读智能体</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=133">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}?v=133">
     <!-- PDF.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <!-- Adobe PDF Embed API -->
@@ -39,6 +38,8 @@
     <!-- 字体链接，包含中文字体和英文字体 -->
     <link href="https://fonts.googleapis.com/css2?family=Microsoft+YaHei:wght@300;400;700&family=Ma+Shan+Zheng&family=ZCOOL+QingKe+HuangYou&family=Eczar:wght@400;500;600;700&family=Cabin:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" rel="stylesheet">
     <link rel="icon" href="/static/favicon.png" type="image/png">
     <link rel="shortcut icon" href="/static/favicon.png" type="image/png">
 </head>
@@ -124,12 +125,7 @@
         <header class="header">
             <div class="header-content">
                 <div class="logo-section">
-                    <svg class="logo-icon" viewBox="0 0 40 40" role="img" aria-label="ANSAPRA">
-                        <rect x="1.5" y="1.5" width="37" height="37" rx="4" fill="none" stroke="#0F4C43" stroke-width="1.2"/>
-                        <path d="M20 8.5 L29.5 31.5" stroke="#0F4C43" stroke-width="1.5"/>
-                        <path d="M20 8.5 L10.5 31.5" stroke="#0F4C43" stroke-width="1.5"/>
-                        <path d="M13.5 23.5 H26.5" stroke="#A9803E" stroke-width="1.1"/>
-                    </svg>
+                    <img src="{{ url_for('static', filename='favicon.png') }}" alt="ANSAPRA" class="logo-bee">
                     <div class="logo-text">
                         <h1 class="logo">ANSAPRA</h1>
                         <p class="tagline" data-i18n="tagline">高中生自然科学论文自适应阅读智能体</p>
@@ -145,10 +141,7 @@
                     </ul>
                 </nav>
                 
-                <div class="user-info">
-                    <span id="username-display"></span>
-                    <button class="btn btn-small" onclick="logout()" data-i18n="Logout">退出</button>
-                </div>
+                <span id="username-display" hidden></span>
             </div>
         </header>
 
@@ -159,7 +152,11 @@
                 <div class="page-header">
                     <h2 data-i18n="Website Introduction">网站介绍</h2>
                 </div>
-                
+
+                <figure class="figure-hero">
+                    <img src="{{ url_for('static', filename='img/science-illustration.jpg') }}" alt="Natural science illustration">
+                </figure>
+
                 <div class="page-content">
                     <div class="content-section">
                         <h3 data-i18n="Development Philosophy of the Website">本网站开发理念</h3>
@@ -172,6 +169,14 @@
                         <h3 data-i18n="Basic Content of Natural Science">自然科学基本内容</h3>
                         <p data-i18n="natural-science-paragraph-1">自然科学是一个学习并研究自然界物质、能量及其相互作用规律的学科体系，涵盖物理学、天文学、化学、生物学与地球科学五大分支，同时也包含了许多跨学科科目。</p>
                         <p data-i18n="natural-science-paragraph-2">现代自然科学的发展是在宏观研究与微观研究的相互促进中实现的，高度的分化与高度的综合是现代科学发展的一个重要的特点。</p>
+
+                        <figure class="figure-band figure-paper">
+                            <img src="{{ url_for('static', filename='img/fig-penium-cellwall.jpg') }}" alt="Penium margaritaceum 细胞壁的光学显微与扫描电镜图">
+                            <figcaption>
+                                <span>Fig. 01</span>
+                                <em>单细胞绿藻 <i>Penium margaritaceum</i> 的细胞壁。（A）光学显微镜下的完整细胞，箭头示细胞壁自“峡部”向两极扩张，比例尺 17 μm；（B）扫描电镜下的细胞壁表面，可见构成外层“晶格”的突起，比例尺 8 μm。裁取自 Domozych, D. S. <i>Plants</i> 2014, 3(4), 543–558, Fig. 1（CC BY 4.0），仅保留原图 A、B 两栏。</em>
+                            </figcaption>
+                        </figure>
                     </div>
                     
                     <div class="content-section">
@@ -224,10 +229,10 @@
                             
                             <div class="action-buttons">
                                 <button class="btn btn-primary btn-large" onclick="startInterpretation()" data-i18n="start-interpretation">
-                                    <i class="fa fa-play"></i> 开始解读
+                                    开始解读
                                 </button>
                                 <button class="btn btn-secondary" onclick="clearInput()" data-i18n="clear">
-                                    <i class="fa fa-trash"></i> 清空
+                                    清空
                                 </button>
                             </div>
                         </div>
@@ -238,14 +243,17 @@
                                 <h3 data-i18n="interpretation-results">解读结果</h3>
                                 <div class="result-actions">
                                     <button class="btn btn-small" onclick="downloadResult()" data-i18n="download">
-                                        <i class="fa fa-download"></i> 下载
+                                        下载
                                     </button>
                                     <button class="btn btn-small" onclick="saveToHistory()" data-i18n="save">
-                                        <i class="fa fa-save"></i> 保存
+                                        保存
                                     </button>
                                 </div>
                             </div>
                             
+                            <!-- 自适应阅读面板（服务端 /api/v2 驱动） -->
+                            <div class="adaptive-panel" id="adaptive-panel" hidden></div>
+
                             <div class="results-container">
                                 <div class="original-paper">
                                     <h4 data-i18n="original-content">原文内容</h4>
@@ -261,12 +269,12 @@
                             <!-- 相关推荐 -->
                             <!-- 修改为 -->
                             <div class="recommendations-section">
-                                <h4 data-i18n="search-related-papers"><i class="fa fa-search"></i> 搜索相关论文</h4>
+                                <h4 data-i18n="search-related-papers">搜索相关论文</h4>
                                 
                                 <div class="search-platforms">
                                     <!-- Nature 搜索框 -->
                                     <div class="search-platform">
-                                        <h5 data-i18n="nature-search"><i class="fa fa-globe" style="color: #0071bc;"></i> Nature 搜索</h5>
+                                        <h5 data-i18n="nature-search">Nature 搜索</h5>
                                         <div class="search-input-group">
                                             <input
                                                 type="text"
@@ -276,7 +284,7 @@
                                                 data-i18n="enter-keywords-nature"
                                             >
                                             <button class="btn btn-primary search-btn" onclick="searchNature()" data-i18n="search">
-                                                <i class="fa fa-search"></i> 搜索
+                                                搜索
                                             </button>
                                         </div>
                                         <p class="search-hint" data-i18n="nature-search-hint">将在新标签页中打开 Nature 官网搜索结果</p>
@@ -284,7 +292,7 @@
                                     
                                     <!-- Science 搜索框 -->
                                     <div class="search-platform">
-                                        <h5 data-i18n="science-search"><i class="fa fa-flask" style="color: #dc3545;"></i> Science 搜索</h5>
+                                        <h5 data-i18n="science-search">Science 搜索</h5>
                                         <div class="search-input-group">
                                             <input
                                                 type="text"
@@ -294,7 +302,7 @@
                                                 data-i18n="enter-keywords-science"
                                             >
                                             <button class="btn btn-danger search-btn" onclick="searchScience()" data-i18n="search">
-                                                <i class="fa fa-search"></i> 搜索
+                                                搜索
                                             </button>
                                         </div>
                                         <p class="search-hint" data-i18n="science-search-hint">将在新标签页中打开 Science 官网搜索结果</p>
@@ -304,7 +312,7 @@
                             
                             <!-- 思维导图 -->
                             <div class="mindmap-section">
-                                <h4 data-i18n="paper-related-charts"><i class="fa fa-sitemap"></i> 论文相关图表</h4>
+                                <h4 data-i18n="paper-related-charts">论文相关图表</h4>
                                 <div class="mindmap-container" id="mindmap-container">
                                     <!-- 思维导图将通过JS生成 -->
                                 </div>
@@ -366,19 +374,19 @@
                             <!-- 账户设置 -->
                             <div id="account-settings" class="settings-panel">
                                 <div class="account-actions">
-                                    <h4 data-i18n="modify-knowledge-framework-questionnaire"><i class="fa fa-pencil"></i> 修改知识框架问卷</h4>
+                                    <h4 data-i18n="modify-knowledge-framework-questionnaire">修改知识框架问卷</h4>
                                     <p data-i18n="you-can-re-fill-questionnaire">您可以重新填写知识框架问卷，更新您的学习画像。</p>
                                     <button class="btn btn-secondary" onclick="updateQuestionnaire()" data-i18n="re-fill-questionnaire">
-                                        <i class="fa fa-refresh"></i> 重新填写问卷
+                                        重新填写问卷
                                     </button>
 
                                     <hr style="margin: 20px 0;">
-                                    <h4 data-i18n="account-management"><i class="fa fa-user"></i> 账户管理</h4>
+                                    <h4 data-i18n="account-management">账户管理</h4>
                                     <button class="btn btn-secondary" onclick="showChangePasswordModal()" data-i18n="change-password">
-                                        <i class="fa fa-lock"></i> 修改密码
+                                        修改密码
                                     </button>
                                     <button class="btn btn-danger" onclick="deleteAccount()" data-i18n="delete-account">
-                                        <i class="fa fa-trash"></i> 删除账户
+                                        删除账户
                                     </button>
                                     <p class="warning-text" data-i18n="warning-delete-account">注意：删除账户将永久清除所有数据，包括解读历史和个性化设置。</p>
                                 </div>
@@ -387,10 +395,10 @@
                         
                         <div class="settings-actions">
                             <button class="btn btn-primary" onclick="saveSettings()" data-i18n="Save">
-                                <i class="fa fa-save"></i> 保存设置
+                                保存设置
                             </button>
                             <button class="btn btn-secondary" onclick="resetSettings()" data-i18n="Reset">
-                                <i class="fa fa-undo"></i> 恢复默认
+                                恢复默认
                             </button>
                         </div>
                     </div>
@@ -408,6 +416,7 @@
                     <a href="#" class="footer-link" data-modal="terms" data-i18n="Terms of Service">服务条款</a>
                     <a href="#" class="footer-link" data-modal="privacy" data-i18n="Privacy Policy">隐私政策</a>
                     <a href="#" class="footer-link" data-modal="cookie" data-i18n="Cookie Policy">Cookie政策</a>
+                    <button type="button" class="footer-logout" onclick="logout()" data-i18n="Logout">退出</button>
                 </div>
                 <div class="footer-copyright">
                     <p data-i18n="copyright">© 2026 ANSAPRA开发者 | 高中生自然科学论文自适应阅读智能体</p>
@@ -424,9 +433,10 @@
 
     <!-- JavaScript 文件 -->
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.9/dist/purify.min.js"></script>
-    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/settings.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/language.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}?v=134"></script>
+    <script src="{{ url_for('static', filename='js/settings.js') }}?v=134"></script>
+    <script src="{{ url_for('static', filename='js/language.js') }}?v=134"></script>
+    <script src="{{ url_for('static', filename='js/adaptive.js') }}?v=134"></script>
     <!-- 全屏问卷模态框 -->
     <div id="full-questionnaire-modal" class="modal" style="display: none; margin: 0; padding: 0;">
         <div style="width: 100%; height: 100vh; padding: 20px; overflow-y: auto; box-sizing: border-box;">

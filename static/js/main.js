@@ -264,7 +264,6 @@ function displaySavedPageState() {
                         // 对于PDF文件，显示文件名和提示信息
                         DOM.originalContent.innerHTML = `
                             <div style="width: 100%; min-height: 200px; padding: 40px; background: #f8f9fa; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-                                <i class="fas fa-file-pdf" style="font-size: 48px; color: #dc3545; margin-bottom: 20px;"></i>
                                 <h4 style="margin-bottom: 10px;">${escapeHTML(AppState.currentPDFName)}</h4>
                                 <p style="text-align: center; color: #666; margin-bottom: 20px;">PDF文件已保存</p>
                                 <p style="text-align: center; color: #999; font-size: 14px;">如需查看完整PDF内容，请重新上传文件</p>
@@ -359,7 +358,7 @@ function displaySavedPageState() {
                         border-radius: 8px;
                     `;
                     mindmapSection.innerHTML = `
-                        <h5><i class="fas fa-project-diagram"></i> ${chartTypeNames.A}</h5>
+                        <h5>${chartTypeNames.A}</h5>
                         <div id="chart-container-A" style="margin-top: 15px; padding: 10px; background: white; border-radius: 5px; border: 1px solid #ddd; min-height: 400px;">
                             <p style="text-align: center; color: #666;">${loadingTexts.A}</p>
                         </div>
@@ -378,7 +377,7 @@ function displaySavedPageState() {
                         border-radius: 8px;
                     `;
                     flowchartSection.innerHTML = `
-                        <h5><i class="fas fa-sitemap"></i> ${chartTypeNames.B}</h5>
+                        <h5>${chartTypeNames.B}</h5>
                         <div id="chart-container-B" style="margin-top: 15px; padding: 10px; background: white; border-radius: 5px; border: 1px solid #ddd; min-height: 400px;">
                             <p style="text-align: center; color: #666;">${loadingTexts.B}</p>
                         </div>
@@ -397,7 +396,7 @@ function displaySavedPageState() {
                         border-radius: 8px;
                     `;
                     tableSection.innerHTML = `
-                        <h5><i class="fas fa-table"></i> ${chartTypeNames.C}</h5>
+                        <h5>${chartTypeNames.C}</h5>
                         <div id="chart-container-C" style="margin-top: 15px; padding: 10px; background: white; border-radius: 5px; border: 1px solid #ddd; min-height: 400px;">
                             <p style="text-align: center; color: #666;">${loadingTexts.C}</p>
                         </div>
@@ -416,7 +415,7 @@ function displaySavedPageState() {
                         border-radius: 8px;
                     `;
                     conceptmapSection.innerHTML = `
-                        <h5><i class="fas fa-connectdevelop"></i> ${chartTypeNames.D}</h5>
+                        <h5>${chartTypeNames.D}</h5>
                         <div id="chart-container-D" style="margin-top: 15px; padding: 10px; background: white; border-radius: 5px; border: 1px solid #ddd; min-height: 400px;">
                             <p style="text-align: center; color: #666;">${loadingTexts.D}</p>
                         </div>
@@ -908,7 +907,7 @@ async function sendChatMessage() {
     const thinkingText = currentLang === 'en' ? 'Thinking...' : '思考中...';
     loadingMessage.innerHTML = `
         <div class="message-content">
-            <strong>${aiText}</strong> <i class="fas fa-spinner fa-spin"></i> ${thinkingText}
+            <strong>${aiText}</strong> ${thinkingText}
         </div>
     `;
     chatContainer.appendChild(loadingMessage);
@@ -1000,7 +999,7 @@ function showChangePasswordModal() {
     modal.innerHTML = `
         <div style="background: white; border-radius: 10px; padding: 30px; max-width: 500px; width: 90%; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #007bff; padding-bottom: 10px;">
-                <h3 style="margin: 0; color: #007bff;"><i class="fas fa-lock"></i> ${modalTitle}</h3>
+                <h3 style="margin: 0; color: #007bff;">${modalTitle}</h3>
                 <button onclick="this.closest('div[style*=position:fixed]').remove()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #333; transition: color 0.3s ease;">&times;</button>
             </div>
             <div style="margin-bottom: 20px;">
@@ -1252,7 +1251,7 @@ function addReadingHistoryToSettings() {
             if (accountSettings) {
                 const historyHTML = `
                     <div class="reading-history-section" style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
-                        <h5><i class="fas fa-book"></i> <span data-i18n="recent-reading-history">最近阅读记录</span></h5>
+                        <h5><span data-i18n="recent-reading-history">最近阅读记录</span></h5>
                         <div style="max-height: 200px; overflow-y: auto;">
                             <table style="width: 100%; border-collapse: collapse;">
                                 <thead>
@@ -1274,7 +1273,7 @@ function addReadingHistoryToSettings() {
                             </table>
                         </div>
                         <button class="btn btn-small btn-secondary" onclick="clearReadingHistory()" style="margin-top: 10px;">
-                            <i class="fas fa-trash"></i> <span data-i18n="clear-reading-history">清空阅读记录</span>
+                            <span data-i18n="clear-reading-history">清空阅读记录</span>
                         </button>
                     </div>
                 `;
@@ -1945,17 +1944,17 @@ function loadFullQuestionnaire(container) {
                 <div style="position: fixed; top: 20px; right: 20px; z-index: 1000;">
                     <button type="button" class="btn btn-secondary" onclick="closeFullQuestionnaire()" 
                             style="padding: 8px 16px; background: rgba(108, 117, 125, 0.9); color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; transition: background-color 0.3s;">
-                        <i class="fas fa-times"></i> ${currentLang === 'en' ? 'Close' : '关闭'}
+                        ${currentLang === 'en' ? 'Close' : '关闭'}
                     </button>
                 </div>
                 <div class="questionnaire-buttons" style="display: flex; justify-content: space-between; margin-top: 40px; padding-top: 30px; border-top: 2px solid #eee;">
                     <button type="button" class="btn btn-secondary" onclick="closeFullQuestionnaire()" 
                             style="padding: 12px 24px; background: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; transition: background-color 0.3s;">
-                        <i class="fas fa-times"></i> ${currentLang === 'en' ? 'Cancel' : '取消'}
+                        ${currentLang === 'en' ? 'Cancel' : '取消'}
                     </button>
                     <button type="button" class="btn btn-primary" onclick="saveQuestionnaire()" 
                             style="padding: 12px 24px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; transition: background-color 0.3s;">
-                        <i class="fas fa-save"></i> ${currentLang === 'en' ? 'Save Questionnaire' : '保存问卷'}
+                        ${currentLang === 'en' ? 'Save Questionnaire' : '保存问卷'}
                     </button>
                 </div>
             </div>
@@ -2550,11 +2549,11 @@ function loadFullQuestionnaire(container) {
                 <div class="questionnaire-buttons" style="display: flex; justify-content: space-between; margin-top: 40px; padding-top: 30px; border-top: 2px solid #eee;">
                     <button type="button" class="btn btn-secondary" onclick="closeFullQuestionnaire()" 
                             style="padding: 12px 24px; background: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; transition: background-color 0.3s;">
-                        <i class="fas fa-times"></i> ${currentLang === 'en' ? 'Cancel' : '取消'}
+                        ${currentLang === 'en' ? 'Cancel' : '取消'}
                     </button>
                     <button type="button" class="btn btn-primary" onclick="saveQuestionnaire()" 
                             style="padding: 12px 24px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; transition: background-color 0.3s;">
-                        <i class="fas fa-save"></i> ${currentLang === 'en' ? 'Save Questionnaire' : '保存问卷'}
+                        ${currentLang === 'en' ? 'Save Questionnaire' : '保存问卷'}
                     </button>
                 </div>
             </div>
@@ -2631,7 +2630,7 @@ function loadQuestionnaireSummary() {
                                 <p><strong>教育体系：</strong>${system}</p>
                                 <p><strong>学习频率：</strong>${questionnaire.learning_frequency === 'A' ? '一周1次或更频繁' : questionnaire.learning_frequency === 'B' ? '一个月1-3次' : '几个月1次'}</p>
                                 <button class="btn btn-primary mt-3" onclick="updateQuestionnaire()">
-                                    <i class="fas fa-edit"></i> 修改问卷
+                                    修改问卷
                                 </button>
                             </div>
                         </div>
@@ -2671,7 +2670,7 @@ function updateQuestionnaire() {
     modal.innerHTML = `
         <div class="modal-content" style="background: white; border-radius: 10px; padding: 30px; max-width: 900px; max-height: 90vh; overflow-y: auto;">
             <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #007bff; padding-bottom: 10px;">
-                <h3 style="margin: 0; color: #007bff;"><i class="fas fa-edit"></i> ${modalTitle}</h3>
+                <h3 style="margin: 0; color: #007bff;">${modalTitle}</h3>
                 <button onclick="this.closest('.modal').remove()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-color, #333); transition: color 0.3s ease;">&times;</button>
             </div>
             <div id="update-questionnaire-container"></div>
@@ -2765,14 +2764,14 @@ function updateRegisterFormQuestionnaire() {
         const useText = currentLanguage === 'en' ? 'Register with This Questionnaire' : '使用此问卷注册';
         
         summaryDiv.innerHTML = `
-            <h5><i class="fas fa-check-circle" style="color: #28a745;"></i> ${completedText}</h5>
+            <h5>${completedText}</h5>
             <p><strong>${basicInfoText}</strong>${grade} | ${system}</p>
             <p>${frameworkText}</p>
             <button type="button" class="btn btn-small btn-secondary" onclick="showFullQuestionnaire()" style="margin-right: 10px;">
-                <i class="fas fa-edit"></i> ${modifyText}
+                ${modifyText}
             </button>
             <button type="button" class="btn btn-small btn-success" onclick="useSavedQuestionnaire()">
-                <i class="fas fa-check"></i> ${useText}
+                ${useText}
             </button>
         `;
     }
@@ -3051,6 +3050,10 @@ async function logout() {
 function setupCookieConsent() {
     // 检查用户是否已经同意Cookie
     if (!localStorage.getItem('cookieConsent')) {
+        // 防止重复初始化：脚本被多次调用时不再叠加第二条同意条
+        if (document.getElementById('cookie-consent-banner')) {
+            return;
+        }
         // 获取当前语言
         const currentLang = localStorage.getItem('language') || 'zh';
         
@@ -3080,25 +3083,16 @@ function setupCookieConsent() {
         const cookieBanner = document.createElement('div');
         cookieBanner.id = 'cookie-consent-banner';
         cookieBanner.innerHTML = `
-            <div style="position: fixed; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.9); color: white; padding: 20px; z-index: 9999;">
-                <div style="max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px;">
-                    <div style="flex: 1; min-width: 300px;">
-                        <p style="margin: 0; font-size: 14px; line-height: 1.5;">
-                            <i class="fas fa-cookie-bite" style="margin-right: 10px;"></i>
-                            ${cookieText.message}
-                            <a href="#" onclick="showModal('cookie'); return false;" style="color: #4dabf7; text-decoration: underline;">${cookieText.cookiePolicy}</a>。
-                        </p>
-                    </div>
-                    <div style="display: flex; gap: 10px;">
-                        <button id="cookie-accept" style="background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 14px;">
-                            <i class="fas fa-check"></i> ${cookieText.accept}
-                        </button>
-                        <button id="cookie-settings" style="background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 14px;">
-                            <i class="fas fa-cog"></i> ${cookieText.settings}
-                        </button>
-                        <button id="cookie-reject" style="background: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 14px;">
-                            <i class="fas fa-times"></i> ${cookieText.reject}
-                        </button>
+            <div class="cookie-bar" role="dialog" aria-label="cookie consent">
+                <div class="cookie-inner">
+                    <p class="cookie-text">
+                        ${cookieText.message}
+                        <a href="#" onclick="showModal('cookie'); return false;" class="cookie-link">${cookieText.cookiePolicy}</a>
+                    </p>
+                    <div class="cookie-actions">
+                        <button class="cookie-btn cookie-accept" id="cookie-accept">${cookieText.accept}</button>
+                        <button class="cookie-btn cookie-settings" id="cookie-settings">${cookieText.settings}</button>
+                        <button class="cookie-btn cookie-reject" id="cookie-reject">${cookieText.reject}</button>
                     </div>
                 </div>
             </div>
@@ -3315,6 +3309,16 @@ async function startInterpretation() {
                 await savePageState(originalContentToSave, data.interpretation, AppState.currentChartsData);
                 
                 DOM.resultsSection.style.display = 'block';
+
+                // 自适应阅读面板：后端已按单元切分并给出每段的阅读模式
+                if (window.AdaptiveReader) {
+                    try {
+                        window.AdaptiveReader.render(data.adaptive || null);
+                    } catch (adaptiveError) {
+                        console.warn('自适应面板渲染失败', adaptiveError);
+                    }
+                }
+
                 showNotification('解读生成成功！', 'success');
                 
                 // 滚动到结果区域
@@ -3630,31 +3634,39 @@ function applySettings(settings) {
             applyTheme(theme);
         }
         
-        // 应用字体
+        // 应用正文字号
         if (font_size) {
-            document.documentElement.style.fontSize = `${font_size}px`;
+            const readingEl = document.getElementById('interpretation-content');
+            if (readingEl) {
+                readingEl.style.fontSize = `${font_size}px`;
+            }
         }
         
+        // 视觉设置只作用于解读正文，不改动全站界面字体，
+        // 否则导航、说明页、按钮都会被阅读器字体覆盖，版面立刻散掉。
+        const reading = document.getElementById('interpretation-content');
+
         // 应用字体家族
-        if (chinese_font && english_font) {
-            const fontStack = `${chinese_font}, ${english_font}`;
-            document.body.style.fontFamily = fontStack;
-        } else if (chinese_font) {
-            document.body.style.fontFamily = chinese_font;
-        } else if (english_font) {
-            document.body.style.fontFamily = english_font;
+        if (reading) {
+            if (chinese_font && english_font) {
+                reading.style.fontFamily = `${chinese_font}, ${english_font}`;
+            } else if (chinese_font) {
+                reading.style.fontFamily = chinese_font;
+            } else if (english_font) {
+                reading.style.fontFamily = english_font;
+            }
         }
-        
+
         // 应用行高
-        if (line_height) {
-            document.body.style.lineHeight = line_height;
+        if (reading && line_height) {
+            reading.style.lineHeight = line_height;
         }
-        
+
         // 应用字间距
-        if (letter_spacing) {
-            document.body.style.letterSpacing = letter_spacing;
+        if (reading && letter_spacing) {
+            reading.style.letterSpacing = letter_spacing;
         }
-        
+
         // 应用文字颜色
         if (text_color) {
             // 文字颜色映射
@@ -3665,20 +3677,37 @@ function applySettings(settings) {
                 dark_purple: '#735c8a', // 深紫色（更深）
                 dark_gray: '#000000'   // 黑色（替换深灰色）
             };
-            
+
             const selectedColor = textColors[text_color] || textColors.dark_gray;
-            
-            // 应用文字颜色到标题
-            const headings = document.querySelectorAll('h1, h2, h3, h4, h5, h6');
-            headings.forEach(heading => {
-                heading.style.color = selectedColor;
-            });
-            
-            // 应用文字颜色到按钮
-            const buttons = document.querySelectorAll('.btn, .settings-tab, .nav-link, .footer-link');
-            buttons.forEach(button => {
-                button.style.color = selectedColor;
-            });
+
+            if (reading) {
+                reading.style.color = selectedColor;
+            }
+        }
+
+        // 把同一套阅读参数写进 CSS 变量，介绍页与使用说明的正文同步生效
+        const rootEl = document.documentElement;
+        if (chinese_font) {
+            rootEl.style.setProperty('--reading-font', chinese_font);
+        }
+        if (font_size) {
+            rootEl.style.setProperty('--reading-size', `${font_size}px`);
+        }
+        if (line_height) {
+            rootEl.style.setProperty('--reading-line', line_height);
+        }
+        if (letter_spacing) {
+            rootEl.style.setProperty('--reading-track', letter_spacing);
+        }
+        if (text_color) {
+            const palette = {
+                dark_pink: '#8a5c73',
+                dark_blue: '#5c738a',
+                dark_green: '#5c8a5c',
+                dark_purple: '#735c8a',
+                dark_gray: '#000000'
+            };
+            rootEl.style.setProperty('--reading-ink', palette[text_color] || '#000000');
         }
     }
     
@@ -3692,7 +3721,33 @@ function applySettings(settings) {
     }
 }
 
+// 主题调色板：只替换画布纸色与强调色，不再逐个元素刷底色。
+// 返回 true 表示新版逻辑已接管，旧代码不再执行。
+function applyThemePalette(theme) {
+    const palettes = {
+        'A': { paper: '#f8f1f3', tint: '#f2e6ea', accent: '#7b4a58' }, // 柔和粉
+        'B': { paper: '#eff3f7', tint: '#e6edf3', accent: '#2f5566' }, // 科技蓝
+        'C': { paper: '#eff4ef', tint: '#e6eee7', accent: '#0f4c43' }, // 清新绿
+        'D': { paper: '#f3f0f6', tint: '#eae4f0', accent: '#50406a' }, // 优雅紫
+        'E': { paper: '#faf9f5', tint: '#f4f2ec', accent: '#11171a' }  // 简约纸白
+    };
+    const palette = palettes[theme] || palettes['E'];
+    const root = document.documentElement;
+    root.style.setProperty('--paper', palette.paper);
+    root.style.setProperty('--paper-2', palette.tint);
+    root.style.setProperty('--accent', palette.accent);
+    root.style.setProperty('--theme-color', palette.accent);
+    root.dataset.theme = theme;
+    return true;
+}
+
 function applyTheme(theme) {
+    if (typeof applyThemePalette === 'function' && applyThemePalette(theme)) {
+        if (typeof updateFontPreview === 'function') {
+            updateFontPreview();
+        }
+        return;
+    }
     const themes = {
         'A': { light: '#f8f0f6', dark: '#d1b3c7' }, // 柔和粉 -> 深粉
         'B': { light: '#f0f7ff', dark: '#b3c7e6' }, // 科技蓝 -> 深蓝
@@ -3844,7 +3899,7 @@ function updateButtonsText(translations) {
     }
     
     const clearBtn = document.querySelector('.action-buttons .btn-secondary');
-    if (clearBtn) clearBtn.innerHTML = '<i class="fas fa-trash"></i> ' + (translations.clear || '清空');
+    if (clearBtn) clearBtn.innerHTML = '' + (translations.clear || '清空');
 }
 
 // 更新设置页面的语言标签
@@ -4015,7 +4070,7 @@ async function generatePaperCharts(originalContent, interpretation) {
             border-radius: 8px;
         `;
         mindmapSection.innerHTML = `
-            <h5><i class="fas fa-project-diagram"></i> ${chartTypeNames.A}</h5>
+            <h5>${chartTypeNames.A}</h5>
             <div id="chart-container-A" style="margin-top: 15px; padding: 10px; background: white; border-radius: 5px; border: 1px solid #ddd; min-height: 400px;">
                 <p style="text-align: center; color: #666;">${generatingTexts.A}</p>
             </div>
@@ -4035,7 +4090,7 @@ async function generatePaperCharts(originalContent, interpretation) {
             border-radius: 8px;
         `;
         flowchartSection.innerHTML = `
-            <h5><i class="fas fa-sitemap"></i> ${chartTypeNames.B}</h5>
+            <h5>${chartTypeNames.B}</h5>
             <div id="chart-container-B" style="margin-top: 15px; padding: 10px; background: white; border-radius: 5px; border: 1px solid #ddd; min-height: 400px;">
                 <p style="text-align: center; color: #666;">${generatingTexts.B}</p>
             </div>
@@ -4075,7 +4130,7 @@ async function generatePaperCharts(originalContent, interpretation) {
             border-radius: 8px;
         `;
         chartSection.innerHTML = `
-            <h5><i class="fas fa-chart-bar"></i> ${chartTypeNames.D}</h5>
+            <h5>${chartTypeNames.D}</h5>
             <div id="chart-container-D" style="margin-top: 15px; padding: 10px; background: white; border-radius: 5px; border: 1px solid #ddd; min-height: 400px;">
                 <p style="text-align: center; color: #666;">${generatingTexts.D}</p>
             </div>
@@ -4088,7 +4143,6 @@ async function generatePaperCharts(originalContent, interpretation) {
     if (chartsContainer.children.length === 0) {
         mindmapContainer.innerHTML = `
             <div style="text-align: center; padding: 40px; color: #666;">
-                <i class="fas fa-chart-pie" style="font-size: 48px; margin-bottom: 15px;"></i>
                 <p>根据您的设置，暂时没有生成图表</p>
                 <p>您可以在设置中调整图表形式偏好</p>
             </div>
@@ -4225,15 +4279,13 @@ async function generatePaperCharts(originalContent, interpretation) {
                                         toolbar.innerHTML = `
                                             <div style="display: flex; gap: 5px;">
                                                 <button class="chart-zoom-in" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;">
-                                                    <i class="fas fa-search-plus"></i>
-                                                </button>
+                                                    </button>
                                                 <button class="chart-zoom-out" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;">
-                                                    <i class="fas fa-search-minus"></i>
-                                                </button>
+                                                    </button>
                                                 <span class="zoom-level" style="font-size: 12px;">100%</span>
                                             </div>
                                             <button class="chart-download" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;">
-                                                <i class="fas fa-download"></i> 下载
+                                                下载
                                             </button>
                                         `;
                                         container.appendChild(toolbar);
@@ -4435,7 +4487,7 @@ function downloadChart(container, chartType) {
             z-index: 1000;
             border-radius: 5px;
         `;
-        loadingDiv.innerHTML = `<div><i class="fas fa-spinner fa-spin"></i> ${downloadText}</div>`;
+        loadingDiv.innerHTML = `<div>${downloadText}</div>`;
         container.style.position = 'relative';
         container.appendChild(loadingDiv);
         
@@ -4502,10 +4554,10 @@ function loadQuestionnaire() {
     if (container) {
         container.innerHTML = `
             <div style="text-align: center; padding: 20px;">
-                <h4><i class="fas fa-clipboard-list"></i> 知识框架调查问卷</h4>
+                <h4>知识框架调查问卷</h4>
                 <p>请填写问卷以帮助更好地为您提供个性化解读</p>
                 <button type="button" class="btn btn-primary" onclick="showFullQuestionnaire()">
-                    <i class="fas fa-pen"></i> 开始填写问卷
+                    开始填写问卷
                 </button>
                 <p style="margin-top: 10px; font-size: 14px; color: #666;">
                     问卷完成后即可注册
@@ -4870,39 +4922,6 @@ function loadInstructions() {
     const container = document.querySelector('#instructions-page .page-content');
     if (container) {
         container.innerHTML = `
-            <style>
-                .content-section ul {
-                    list-style-position: outside;
-                    padding-left: 40px;
-                    margin-left: 0;
-                }
-                .content-section h3 {
-                    position: relative;
-                    padding-left: 30px;
-                }
-                .content-section h3 i {
-                    position: absolute;
-                    left: 0;
-                    top: 50%;
-                    transform: translateY(-50%);
-                }
-                .content-section h4 {
-                    position: relative;
-                    padding-left: 20px;
-                    margin-top: 20px;
-                }
-                .content-section h4:before {
-                    content: '';
-                    position: absolute;
-                    left: 0;
-                    top: 50%;
-                    transform: translateY(-50%);
-                    width: 10px;
-                    height: 10px;
-                    background-color: var(--theme-color, #8bb9e9ff);
-                    border-radius: 50%;
-                }
-            </style>
             <div class="content-section">
                 <h3><span data-i18n="technical-description">技术说明</span></h3>
                 <ul>
@@ -5209,11 +5228,11 @@ function showModal(type) {
                 title = 'Contact Me';
                 title = title.replace(/./g, m => `<span style="color:var(--text-color, #333)">${m}</span>`);
                 content = `
-                    <h4><i class="fas fa-envelope"></i> Contact Me</h4>
+                    <h4>Contact Me</h4>
                     
                     <p>This website, from its inception to optimization, is inseparable from user support. Therefore, we attach great importance to your feedback.</p>
                     
-                    <h5><i class="fas fa-comment-dots"></i> Matters You Can Contact Me About</h5>
+                    <h5>Matters You Can Contact Me About</h5>
                     <ul>
                         <li><strong>Website function suggestions or error reports</strong></li>
                         <li><strong>Questions about privacy policy</strong></li>
@@ -5222,17 +5241,17 @@ function showModal(type) {
                         <li><strong>Other related questions</strong></li>
                     </ul>
                     
-                    <h5><i class="fas fa-envelope-open-text"></i> Contact Methods</h5>
+                    <h5>Contact Methods</h5>
                     <div class="contact-methods" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0;">
                         <div class="contact-method" style="text-align: center;">
-                            <i class="fas fa-envelope fa-2x" style="color: #007bff;"></i>
+                            
                             <h6>Main Email</h6>
                             <p><a href="mailto:biokoala@outlook.com">biokoala@outlook.com</a></p>
                         </div>
                     </div>
                     
-                    <div class="response-time" style="background: #e8f4ff; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                        <h6><i class="fas fa-clock"></i> Response Time</h6>
+                    <div class="response-time">
+                        <h6>Response Time</h6>
                         <p>We will try our best to reply to your email within <strong>10 working days</strong>. Replies may be during after-school hours. Thank you for your understanding.</p>
                     </div>
                 `;
@@ -5240,11 +5259,11 @@ function showModal(type) {
                 title = '联系方式 (Contact Me)';
                 title = title.replace(/./g, m => `<span style="color:var(--text-color, #333)">${m}</span>`);
                 content = `
-                    <h4><i class="fas fa-envelope"></i> 联系方式</h4>
+                    <h4>联系方式</h4>
                     
                     <p>本网站从诞生到优化，都离不开用户的支持。因此，开发者非常重视您的反馈。</p>
                     
-                    <h5><i class="fas fa-comment-dots"></i> 您可以进行联系的事项</h5>
+                    <h5>您可以进行联系的事项</h5>
                     <ul>
                         <li><strong>网站功能建议或错误报告</strong></li>
                         <li><strong>隐私政策的疑问</strong></li>
@@ -5253,17 +5272,17 @@ function showModal(type) {
                         <li><strong>其他相关问题</strong></li>
                     </ul>
                     
-                    <h5><i class="fas fa-envelope-open-text"></i> 联系方式</h5>
+                    <h5>联系方式</h5>
                     <div class="contact-methods" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0;">
                         <div class="contact-method" style="text-align: center;">
-                            <i class="fas fa-envelope fa-2x" style="color: #007bff;"></i>
+                            
                             <h6>主要邮箱</h6>
                             <p><a href="mailto:biokoala@outlook.com">biokoala@outlook.com</a></p>
                         </div>
                     </div>
                     
-                    <div class="response-time" style="background: #e8f4ff; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                        <h6><i class="fas fa-clock"></i> 响应时间</h6>
+                    <div class="response-time">
+                        <h6>响应时间</h6>
                         <p>我会在<strong>10个工作日内</strong>尽力回复您的邮件。由于开发者是学生，回复可能会在课后时间，敬请谅解。</p>
                     </div>
                 `;
@@ -5336,10 +5355,10 @@ function showModal(type) {
                 
                 <div class="modal-footer" style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #0d0202ff; text-align: center;">
                     <button class="btn btn-primary" onclick="closeModal()" style="background-color: ${themeColor}; border-color: ${themeColor};">
-                        <i class="fas fa-check"></i> ${readButtonText}
+                        ${readButtonText}
                     </button>
                     <button class="btn btn-secondary" onclick="printModalContent()" style="margin-left: 10px;">
-                        <i class="fas fa-print"></i> ${printButtonText}
+                        ${printButtonText}
                     </button>
                 </div>
             </div>
@@ -5642,7 +5661,7 @@ function setupAIToolbar() {
         
         toolbarContainer.innerHTML = `
             <div class="toolbar-header" style="background: #007bff; color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center;">
-                <h4 style="margin: 0;"><i class="fas fa-robot"></i> AI 助手</h4>
+                <h4 style="margin: 0;">AI 助手</h4>
                 <button id="toggle-chat" style="background: none; border: none; color: white; font-size: 18px; cursor: pointer;">↑</button>
             </div>
             <div class="chat-container" id="chat-container" style="height: 300px; overflow-y: auto; padding: 15px; background: #f8f9fa;">
@@ -5654,8 +5673,7 @@ function setupAIToolbar() {
             <div class="chat-input-container" style="padding: 10px; border-top: 1px solid #eee;">
                 <input type="text" id="chat-input" placeholder="输入您的问题..." style="width: 250px; padding: 10px; border: 1px solid #ddd; border-radius: 20px; margin-right: 10px;">
                 <button id="send-message" style="background: #007bff; color: white; border: none; border-radius: 50%; width: 40px; height: 40px; cursor: pointer;">
-                    <i class="fas fa-paper-plane"></i>
-                </button>
+                    </button>
             </div>
         `;
         
@@ -5788,8 +5806,7 @@ function showChatMessage(type, message) {
         messageDiv.innerHTML = `
             <div style="display: flex; align-items: flex-start; gap: 10px;">
                 <div style="flex-shrink: 0; margin-top: 2px;">
-                    <i class="fas fa-user" style="font-size: 16px;"></i>
-                </div>
+                    </div>
                 <div style="flex: 1;">
                     <strong style="font-size: 14px; margin-bottom: 6px; display: block;">您</strong>
                     <div style="font-size: 15px; line-height: 1.6;">${formattedMessage}</div>
@@ -5807,8 +5824,7 @@ function showChatMessage(type, message) {
         messageDiv.innerHTML = `
             <div style="display: flex; align-items: flex-start; gap: 10px;">
                 <div style="flex-shrink: 0; margin-top: 2px;">
-                    <i class="fas fa-robot" style="font-size: 16px; color: #6c757d;"></i>
-                </div>
+                    </div>
                 <div style="flex: 1;">
                     <strong style="font-size: 14px; margin-bottom: 8px; display: block; color: #6c757d;">AI</strong>
                     <div class="message-content" style="font-size: 15px; line-height: 1.8;">
@@ -5838,7 +5854,7 @@ function sendChatMessageToAI(message) {
         color: #333;
         margin-right: auto;
     `;
-    loadingDiv.innerHTML = `<strong>AI：</strong> <i class="fas fa-spinner fa-spin"></i> 思考中...`;
+    loadingDiv.innerHTML = `<strong>AI：</strong> 思考中...`;
     chatContainer.appendChild(loadingDiv);
     chatContainer.scrollTop = chatContainer.scrollHeight;
     
@@ -5925,18 +5941,15 @@ function renderPDFViewer(pdfUrl, showLoading = true, containerElement = null) {
     toolbar.innerHTML = `
         <div style="display: flex; align-items: center; gap: 5px; font-size: 10px;">
             <button id="pdf-prev" style="padding: 2px 4px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 2px; cursor: pointer; font-size: 10px;">
-                <i class="fas fa-chevron-left"></i> 上
+                上
             </button>
             <button id="pdf-next" style="padding: 2px 4px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 2px; cursor: pointer; font-size: 10px;">
-                下 <i class="fas fa-chevron-right"></i>
-            </button>
+                下 </button>
             <span id="pdf-page-info" style="margin-left: 5px; font-size: 10px;">1 / 1</span>
             <button id="pdf-zoom-in" style="padding: 2px 4px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 2px; cursor: pointer; font-size: 10px;">
-                <i class="fas fa-search-plus"></i>
-            </button>
+                </button>
             <button id="pdf-zoom-out" style="padding: 2px 4px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 2px; cursor: pointer; font-size: 10px;">
-                <i class="fas fa-search-minus"></i>
-            </button>
+                </button>
         </div>
     `;
     container.appendChild(toolbar);
@@ -6168,7 +6181,7 @@ function showFullScreenInterpretation(originalContent, interpretation, chartsDat
         cursor: pointer;
         z-index: 10000;
     `;
-    closeButton.innerHTML = '<i class="fas fa-times"></i> 关闭';
+    closeButton.innerHTML = '关闭';
     closeButton.addEventListener('click', () => {
         modal.remove();
     });
@@ -6343,7 +6356,7 @@ function displayChartsForFullScreen(chartsData) {
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                 <h5><i class="${chartIcon}"></i> ${chartTitle}</h5>
                 <button onclick="zoomChart('${chartType}', '${chartTitle}', this)" style="background: #007bff; color: white; border: none; border-radius: 4px; padding: 4px 8px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-                    <i class="fas fa-search-plus"></i> 放大
+                    放大
                 </button>
             </div>
         `;
@@ -6391,7 +6404,7 @@ function zoomChart(chartType, chartTitle, button) {
     header.innerHTML = `
         <h2 style="margin: 0; color: #007bff;">${chartTitle} (放大)</h2>
         <button onclick="this.parentElement.parentElement.remove()" style="background: #dc3545; color: white; border: none; border-radius: 5px; padding: 10px 20px; font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
-            <i class="fas fa-times"></i> 关闭
+            关闭
         </button>
     `;
     modal.appendChild(header);
@@ -6585,9 +6598,9 @@ async function generatePaperChartsForFullScreen(originalContent, interpretation)
         `;
         mindmapSection.innerHTML = `
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <h5><i class="fas fa-project-diagram"></i> 论文结构思维导图</h5>
+                <h5>论文结构思维导图</h5>
                 <button onclick="zoomChart('A', '论文结构思维导图', this)" style="background: #007bff; color: white; border: none; border-radius: 4px; padding: 4px 8px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-                    <i class="fas fa-search-plus"></i> 放大
+                    放大
                 </button>
             </div>
             <div id="fullscreen-chart-A" style="margin-top: 15px; padding: 10px; background: white; border-radius: 5px; border: 1px solid #ddd; min-height: 400px;">
@@ -6610,9 +6623,9 @@ async function generatePaperChartsForFullScreen(originalContent, interpretation)
         `;
         flowchartSection.innerHTML = `
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <h5><i class="fas fa-sitemap"></i> 研究流程逻辑图</h5>
+                <h5>研究流程逻辑图</h5>
                 <button onclick="zoomChart('B', '研究流程逻辑图', this)" style="background: #007bff; color: white; border: none; border-radius: 4px; padding: 4px 8px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-                    <i class="fas fa-search-plus"></i> 放大
+                    放大
                 </button>
             </div>
             <div id="fullscreen-chart-B" style="margin-top: 15px; padding: 10px; background: white; border-radius: 5px; border: 1px solid #ddd; min-height: 400px;">
@@ -6637,7 +6650,7 @@ async function generatePaperChartsForFullScreen(originalContent, interpretation)
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                 <h5>核心数据表格</h5>
                 <button onclick="zoomChart('C', '核心数据表格', this)" style="background: #007bff; color: white; border: none; border-radius: 4px; padding: 4px 8px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-                    <i class="fas fa-search-plus"></i> 放大
+                    放大
                 </button>
             </div>
             <div id="fullscreen-chart-C" style="margin-top: 15px; padding: 10px; background: white; border-radius: 5px; border: 1px solid #ddd; min-height: 400px;">
@@ -6660,9 +6673,9 @@ async function generatePaperChartsForFullScreen(originalContent, interpretation)
         `;
         chartSection.innerHTML = `
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <h5><i class="fas fa-chart-bar"></i> 研究结果统计图</h5>
+                <h5>研究结果统计图</h5>
                 <button onclick="zoomChart('D', '研究结果统计图', this)" style="background: #007bff; color: white; border: none; border-radius: 4px; padding: 4px 8px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-                    <i class="fas fa-search-plus"></i> 放大
+                    放大
                 </button>
             </div>
             <div id="fullscreen-chart-D" style="margin-top: 15px; padding: 10px; background: white; border-radius: 5px; border: 1px solid #ddd; min-height: 400px;">
@@ -6677,7 +6690,6 @@ async function generatePaperChartsForFullScreen(originalContent, interpretation)
     if (chartsContainer.children.length === 0) {
         container.innerHTML = `
             <div style="text-align: center; padding: 40px; color: #666;">
-                <i class="fas fa-chart-pie" style="font-size: 48px; margin-bottom: 15px;"></i>
                 <p>根据您的设置，暂时没有生成图表</p>
                 <p>您可以在设置中调整图表形式偏好</p>
             </div>
@@ -6804,11 +6816,9 @@ async function generatePaperChartsForFullScreen(originalContent, interpretation)
                                         toolbar.innerHTML = `
                                             <div style="display: flex; gap: 5px;">
                                                 <button class="chart-zoom-in" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;">
-                                                    <i class="fas fa-search-plus"></i>
-                                                </button>
+                                                    </button>
                                                 <button class="chart-zoom-out" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;">
-                                                    <i class="fas fa-search-minus"></i>
-                                                </button>
+                                                    </button>
                                             </div>
                                             <div style="font-size: 12px; color: #666;">
                                                 图表类型: ${chartType === 'A' ? '思维导图' : chartType === 'B' ? '流程图' : '统计图'}
@@ -6874,7 +6884,7 @@ function addViewOriginalButton() {
     viewButton.id = 'view-original-button';
     // 根据语言显示不同的按钮文本
     const buttonText = currentLang === 'en' ? 'View Original' : '查看原文';
-    viewButton.innerHTML = `<i class="fas fa-file-pdf"></i> ${buttonText}`;
+    viewButton.innerHTML = `${buttonText}`;
     viewButton.style.cssText = `
         background: #28a745;
         color: white;
@@ -6917,14 +6927,14 @@ function updateLanguageButtons() {
     const viewOriginalButton = document.getElementById('view-original-button');
     if (viewOriginalButton) {
         const buttonText = currentLang === 'en' ? 'View Original' : '查看原文';
-        viewOriginalButton.innerHTML = `<i class="fas fa-file-pdf"></i> ${buttonText}`;
+        viewOriginalButton.innerHTML = `${buttonText}`;
     }
     
     // 更新全屏解读按钮
     const fullscreenButton = document.getElementById('fullscreen-button');
     if (fullscreenButton) {
         const buttonText = currentLang === 'en' ? 'Fullscreen Interpretation' : '全屏解读';
-        fullscreenButton.innerHTML = `<i class="fas fa-expand"></i> ${buttonText}`;
+        fullscreenButton.innerHTML = `${buttonText}`;
     }
 }
 
@@ -6950,7 +6960,7 @@ function addFullScreenButton(originalContent, interpretation) {
     fullscreenButton.id = 'fullscreen-button';
     // 根据语言显示不同的按钮文本
     const buttonText = currentLang === 'en' ? 'Fullscreen Interpretation' : '全屏解读';
-    fullscreenButton.innerHTML = `<i class="fas fa-expand"></i> ${buttonText}`;
+    fullscreenButton.innerHTML = `${buttonText}`;
     fullscreenButton.style.cssText = `
         background: #007bff;
         color: white;
@@ -7061,7 +7071,7 @@ function addSearchHistoryToSettings() {
             if (accountSettings) {
                 const historyHTML = `
                     <div class="search-history-section" style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
-                        <h5><i class="fas fa-history"></i> <span data-i18n="recent-search-history">最近搜索记录</span></h5>
+                        <h5><span data-i18n="recent-search-history">最近搜索记录</span></h5>
                         <div style="max-height: 200px; overflow-y: auto;">
                             <table style="width: 100%; border-collapse: collapse;">
                                 <thead>
@@ -7085,7 +7095,7 @@ function addSearchHistoryToSettings() {
                             </table>
                         </div>
                         <button class="btn btn-small btn-secondary" onclick="clearSearchHistory()" style="margin-top: 10px;">
-                            <i class="fas fa-trash"></i> <span data-i18n="clear-search-history">清空搜索记录</span>
+                            <span data-i18n="clear-search-history">清空搜索记录</span>
                         </button>
                     </div>
                 `;
@@ -7289,7 +7299,7 @@ function addAIConversationDialog(originalContent, interpretation) {
     // 对话框内容
     aiDialogContainer.innerHTML = `
         <div class="dialog-header" style="background: ${headerBackgroundColor}; color: white; padding: 10px; display: flex; justify-content: space-between; align-items: center;">
-            <h5 style="margin: 0;"><i class="fas fa-robot"></i> ${dialogTitle}</h5>
+            <h5 style="margin: 0;">${dialogTitle}</h5>
             <button id="toggle-ai-dialog" style="background: none; border: none; color: white; font-size: 16px; cursor: pointer;">↑</button>
         </div>
         <div class="dialog-body" id="ai-chat-container" style="height: 300px; overflow-y: auto; padding: 10px; background: #f8f9fa;">
@@ -7301,8 +7311,7 @@ function addAIConversationDialog(originalContent, interpretation) {
         <div class="dialog-footer" style="padding: 10px; border-top: 1px solid #eee;">
             <input type="text" id="ai-chat-input" placeholder="${placeholderText}" style="width: 200px; padding: 8px; border: 1px solid #ddd; border-radius: 15px; margin-right: 8px;">
             <button id="ai-send-button" style="background: #007bff; color: white; border: none; border-radius: 50%; width: 30px; height: 30px; cursor: pointer;">
-                <i class="fas fa-paper-plane"></i>
-            </button>
+                </button>
         </div>
     `;
     
@@ -7456,7 +7465,7 @@ function sendAIChatMessageToAI(message, originalContent, interpretation) {
     `;
     const aiLabel = currentLang === 'en' ? 'AI: ' : 'AI：';
     const thinkingText = currentLang === 'en' ? 'Thinking...' : '思考中...';
-    loadingDiv.innerHTML = `<strong>${aiLabel}</strong> <i class="fas fa-spinner fa-spin"></i> ${thinkingText}`;
+    loadingDiv.innerHTML = `<strong>${aiLabel}</strong> ${thinkingText}`;
     chatContainer.appendChild(loadingDiv);
     chatContainer.scrollTop = chatContainer.scrollHeight;
     
