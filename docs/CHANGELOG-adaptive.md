@@ -6,6 +6,69 @@ cycle. Everything below is implemented in `adaptive/` unless stated otherwise.
 
 ---
 
+## 2026-12-12 — patch 2.0.1: cached-paper replan + smoke endpoint
+
+### 1. Changes
+
+1. **Fix — cached-paper replan.** `GET /api/v2/paper/<paper_id>` used to call
+   `prepare()` again on the *first unit's text*, which re-unitised a single
+   sentence and returned a plan that no longer matched the stored paper. The
+   engine now exposes `replan(user, paper_id, language)`: it loads the cached
+   paper, keeps the original units, spans and offsets, and only refreshes the
+   mode assignment, navigation labels and banner against the current learner
+   state. The shared response assembly is factored into `_assemble()` so
+   `prepare` and `replan` cannot drift.
+2. **Add — read-only `/v2-demo` smoke endpoint.** A session-free, state-free
+   route returning the engine version, the four modes and two static example
+   units. It exists so the scheduled health check has a real 200 target; it
+   reads no learner record and writes nothing to `data/`.
+3. **Tests.** Replan regression added to both `tools/selfcheck_adaptive.py`
+   (offline: replanned unit ids and count match the cached paper) and
+   `tools/e2e_adaptive_http.py` (HTTP: refetch keeps the stored units/ids).
+
+### 2. Concepts and algorithms touched
+
+- No new learner model this round. The fix protects the existing IRT / Elo /
+  BKT state: a returning reader's cached plan must not be rebuilt from a
+  truncated sentence, otherwise the per-unit `b` and mastery keys would no
+  longer line up with the stored paper.
+- `replan` re-runs the same L0 rule layer and (after the event threshold) the
+  LinUCB contextual bandit over the cached units; it does not re-estimate
+  cold-start difficulty.
+
+### 3. Files
+
+- `adaptive/engine.py`: new `replan()`, extracted `_assemble()`.
+- `adaptive/api.py`: `GET /paper/<id>` now calls `replan`.
+- `app.py`: new `/v2-demo` route.
+- `tools/selfcheck_adaptive.py`, `tools/e2e_adaptive_http.py`: replan
+  assertions.
+
+### 4. Verified
+
+- `tools/selfcheck_adaptive.py`: 10 units, spans verified; model, policy and
+  bandit switch behave; replan keeps stored units and ids; quiz/answer/
+  feedback/profile round-trip through disk.
+- `tools/e2e_adaptive_http.py`: guest login; 10-unit L0 plan; unit detail
+  matches preview; refetch keeps 10 stored units/ids; 4-option deterministic
+  cloze; answer returns `b_delta / ability / reward`; profile events recorded.
+- `tools/ui_selfcheck.py`: reading font / size / colour reach the prose,
+  panel chrome stays serif-sans, no horizontal overflow at 1000 px and 430 px,
+  zero U+FFFD, BUILD term strip and SKIM reveal present.
+- Health: `/` returns 302, `/login` returns 200 with the panel mounted and no
+  icon-font classes; the error log contains only Werkzeug INFO access lines,
+  no traceback.
+
+### 5. Known limits (unchanged from 2026-12-09)
+
+- Per-mode text rewriting (Phase B "inflate") is still open; adaptation works
+  on selection, ordering and presentation.
+- Cold-start difficulty is a surface prior, not validated against human
+  ratings.
+- Quiz items are cloze or role questions only.
+
+---
+
 ## 2026-12-09 — v2 engine lands (engine 2.0.0, units-1.2)
 
 ### 1. What "adaptive" means here

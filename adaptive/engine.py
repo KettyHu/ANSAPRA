@@ -170,6 +170,53 @@ class AdaptiveEngine:
             "end": unit["end"],
         }
 
+    def _assemble(self, paper, planned, order, ab, state, language):
+        counts = {}
+        for u in planned:
+            counts[u["type"]] = counts.get(u["type"], 0) + 1
+        modes = {}
+        for u in planned:
+            modes[u["mode"]] = modes.get(u["mode"], 0) + 1
+        return {
+            "ok": True,
+            "version": VERSION,
+            "paper_id": paper["paper_id"],
+            "title": paper["title"],
+            "language": "en" if language == "en" else "zh",
+            "stats": {
+                "chars": paper["chars"],
+                "units": len(planned),
+                "types": counts,
+                "modes": modes,
+                "avg_b": round(sum(u["b"] for u in planned) / max(1, len(planned)), 3),
+                "ability": ab,
+            },
+            "state": {
+                "theta": state.get("theta", {}),
+                "ability": ab,
+                "bandit_events": int(state.get("bandit", {}).get("n_total", 0)),
+                "policy": "L1-LinUCB" if int(state.get("bandit", {}).get("n_total", 0)) >= policy.MIN_EVENTS_FOR_BANDIT else "L0-rule",
+            },
+            "banner": self._banner(planned, state, ab, language),
+            "order": order,
+            "units": [self._public_unit(u, language) for u in planned],
+        }
+
+    def replan(self, raw_key, paper_id, language="zh"):
+        """Re-plan a cached paper against the current learner state.
+
+        The stored paper keeps its original units and spans; only the mode
+        assignment and navigation labels are refreshed. This is what the
+        GET-paper endpoint should call -- it must not re-unitise from a
+        single unit's text.
+        """
+        paper = self.store.load_paper(paper_id)
+        if not paper:
+            raise ValueError("unknown paper")
+        key, state = self._state(raw_key)
+        planned, order, ab = self._plan(paper, state, language)
+        return self._assemble(paper, planned, order, ab, state, language)
+
     # ------------------------------------------------------------ prepare
     def prepare(self, raw_key, text, title="", language="zh", questionnaire=None, max_units=160):
         text = tu.normalize_text(text)
@@ -199,37 +246,7 @@ class AdaptiveEngine:
 
         key, state = self._state(raw_key, questionnaire)
         planned, order, ab = self._plan(paper, state, language)
-        counts = {}
-        for u in planned:
-            counts[u["type"]] = counts.get(u["type"], 0) + 1
-        modes = {}
-        for u in planned:
-            modes[u["mode"]] = modes.get(u["mode"], 0) + 1
-
-        return {
-            "ok": True,
-            "version": VERSION,
-            "paper_id": paper_id,
-            "title": paper["title"],
-            "language": "en" if language == "en" else "zh",
-            "stats": {
-                "chars": paper["chars"],
-                "units": len(planned),
-                "types": counts,
-                "modes": modes,
-                "avg_b": round(sum(u["b"] for u in planned) / max(1, len(planned)), 3),
-                "ability": ab,
-            },
-            "state": {
-                "theta": state.get("theta", {}),
-                "ability": ab,
-                "bandit_events": int(state.get("bandit", {}).get("n_total", 0)),
-                "policy": "L1-LinUCB" if int(state.get("bandit", {}).get("n_total", 0)) >= policy.MIN_EVENTS_FOR_BANDIT else "L0-rule",
-            },
-            "banner": self._banner(planned, state, ab, language),
-            "order": order,
-            "units": [self._public_unit(u, language) for u in planned],
-        }
+        return self._assemble(paper, planned, order, ab, state, language)
 
     # ----------------------------------------------------------- feedback
     def feedback(self, raw_key, paper_id, unit_id, mode=None, quiz_correct=None,

@@ -1410,6 +1410,37 @@ def check_auth():
 def health():
     return jsonify({'status': 'healthy', 'timestamp': datetime.now().isoformat()})
 
+# 只读自适应冒烟端点：不要求登录、不写入任何学习者状态，用于定时健康检查。
+@app.route('/v2-demo')
+def v2_demo():
+    return jsonify({
+        'ok': True,
+        'smoke': True,
+        'engine': 'adaptive-reading',
+        'modes': ['SKIM', 'BUILD', 'DEEP', 'CHECK'],
+        'sample_units': [
+            {
+                'unit_id': 'demo-01',
+                'type': 'CLAIM',
+                'mode': 'BUILD',
+                'b': 0.0,
+                'p': 0.62,
+                'concepts': ['cell wall'],
+                'text': 'Example claim unit: pectin esterification regulates wall extensibility.',
+            },
+            {
+                'unit_id': 'demo-02',
+                'type': 'EVIDENCE',
+                'mode': 'DEEP',
+                'b': 0.4,
+                'p': 0.55,
+                'concepts': ['homogalacturonan'],
+                'text': 'Example evidence unit: labelling increased by 38% (n = 12, p < 0.01).',
+            },
+        ],
+        'note': 'Read-only smoke endpoint; no session or learner-state change.',
+    })
+
 @app.route('/api/user/update-questionnaire', methods=['POST'])
 def update_questionnaire():
     if 'user_email' not in session:

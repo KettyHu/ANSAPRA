@@ -84,8 +84,8 @@ def get_paper(paper_id):
     if not paper:
         return _fail("unknown paper", 404)
     try:
-        data = get_engine().prepare(user, paper["units"][0]["text"], title=paper.get("title", ""),
-                                    language=_language({}))
+        data = get_engine().replan(user, paper_id, language=_language({}))
+        data["success"] = True
         return jsonify(data)
     except Exception as exc:
         return _fail(str(exc), 500)

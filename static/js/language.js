@@ -1,3 +1,13 @@
+// 用户的阅读字体设置只允许作用于解读正文，
+// 任何写入 document.body 的字体都会把导航、首页、说明页的界面字体一起覆盖掉，
+// 所以统一从这里落到 #interpretation-content 上。
+function paintReadingArea(prop, value) {
+    var target = document.getElementById('interpretation-content');
+    if (target && value) {
+        target.style.setProperty(prop, value);
+    }
+}
+
 class LanguageManager {
     constructor() {
         this.currentLang = localStorage.getItem('language') || 'zh';
@@ -15,7 +25,7 @@ class LanguageManager {
     async loadTranslations() {
         try {
             // 尝试使用相对路径加载翻译文件
-            const response = await fetch('static/lang/translations.json');
+            const response = await fetch('static/lang/translations.json?v=133');
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
@@ -113,7 +123,7 @@ class LanguageManager {
             }
             // 强制应用选中的中文字体
             const fontValue = selectedFont.value;
-            document.body.style.fontFamily = fontValue;
+            paintReadingArea('font-family', fontValue);
             console.log(`Applied Chinese font: ${fontValue}`);
         }
     }
@@ -141,17 +151,17 @@ class LanguageManager {
                 // 获取字间距
                 const letterSpacing = settings.letter_spacing || '0px';
                 
-                // 应用字体大小、行高和字间距
-                document.body.style.fontSize = `${actualFontSize}px`;
-                document.body.style.lineHeight = lineHeight;
-                document.body.style.letterSpacing = letterSpacing;
+                // 应用字体大小、行高和字间距（仅解读正文）
+                paintReadingArea('font-size', `${actualFontSize}px`);
+                paintReadingArea('line-height', lineHeight);
+                paintReadingArea('letter-spacing', letterSpacing);
                 
                 // 始终使用中文字体
                 if (settings.chinese_font) {
-                    document.body.style.fontFamily = settings.chinese_font;
+                    paintReadingArea('font-family', settings.chinese_font);
                 } else {
                     // 如果没有保存的中文字体设置，使用默认中文字体
-                    document.body.style.fontFamily = "'Microsoft YaHei', sans-serif";
+                    paintReadingArea('font-family', "'Microsoft YaHei', sans-serif");
                 }
                 
                 // 应用自定义背景图片
@@ -177,8 +187,8 @@ class LanguageManager {
         // 始终使用默认的中文字体
         const fontFamily = '"Microsoft YaHei", sans-serif';
         
-        // 应用字体到整个页面
-        document.body.style.fontFamily = fontFamily;
+        // 应用字体到解读正文（不写整页）
+        paintReadingArea('font-family', fontFamily);
         console.log(`Applied default Chinese font: ${fontFamily}`);
     }
 
@@ -340,14 +350,10 @@ class LanguageManager {
                 // 获取字体设置
                 const chineseFont = settings.chinese_font || '"Microsoft YaHei", sans-serif';
                 
-                // 只应用字体家族到所有元素，字体大小让子元素继承
-                const allElements = document.querySelectorAll('*');
-                allElements.forEach(element => {
-                    // 只应用字体家族
-                    element.style.fontFamily = chineseFont;
-                });
+                // 只把字体家族应用到解读正文，绝不遍历全站元素
+                paintReadingArea('font-family', chineseFont);
                 
-                console.log('Font family force applied to all elements');
+                console.log('Reading font applied');
             } catch (error) {
                 console.error('解析字体设置失败:', error);
             }

@@ -454,7 +454,7 @@ function loadVisualSettings() {
                         <input type="range" id="font-size-slider" min="14" max="24" value="18" step="1" style="flex: 1;">
                         <span id="font-size-value" style="min-width: 50px; font-weight: bold;">18px</span>
                         <button type="button" class="btn btn-small" onclick="resetFontSize()" style="margin-left: 10px;">
-                            <i class="fas fa-undo"></i> <span data-i18n="reset">Reset</span>
+                            <span data-i18n="reset">Reset</span>
                         </button>
                     </div>
                     <div style="display: flex; justify-content: space-between; font-size: 12px; color: #666; margin-top: 5px;">
@@ -495,6 +495,36 @@ function loadVisualSettings() {
                                     <span data-i18n="chinese-font-sample-3">这是一段示例文字，展示字体效果。Source Han Serif is dignified and clear.</span>
                                 </div>
                                 <div class="font-description" data-i18n="source-han-serif-desc">Google open-source serif, suitable for formal documents</div>
+                            </div>
+                        </label>
+                        <label class="font-option">
+                            <input type="radio" name="chinese_font" value="'Noto Sans SC', sans-serif">
+                            <div class="font-preview">
+                                <div class="font-name">思源黑体 · Noto Sans SC</div>
+                                <div class="font-sample" style="font-family: 'Noto Sans SC', sans-serif;">
+                                    <span>这是一段示例文字，展示字体效果。Noto Sans is steady and neutral.</span>
+                                </div>
+                                <div class="font-description">无衬线，屏幕阅读最稳，适合长段落</div>
+                            </div>
+                        </label>
+                        <label class="font-option">
+                            <input type="radio" name="chinese_font" value="'LXGW WenKai', 'KaiTi', serif">
+                            <div class="font-preview">
+                                <div class="font-name">霞鹜文楷 · LXGW WenKai</div>
+                                <div class="font-sample" style="font-family: 'LXGW WenKai', 'KaiTi', serif;">
+                                    <span>这是一段示例文字，展示字体效果。WenKai reads like a well-set book.</span>
+                                </div>
+                                <div class="font-description">开源楷体，温和有书卷气，适合散文与科普</div>
+                            </div>
+                        </label>
+                        <label class="font-option">
+                            <input type="radio" name="chinese_font" value="'SimSun', 'Songti SC', serif">
+                            <div class="font-preview">
+                                <div class="font-name">宋体 · SimSun</div>
+                                <div class="font-sample" style="font-family: 'SimSun', 'Songti SC', serif;">
+                                    <span>这是一段示例文字，展示字体效果。SimSun is the familiar print serif.</span>
+                                </div>
+                                <div class="font-description">系统宋体，纸张印刷的熟悉感</div>
                             </div>
                         </label>
                     </div>
@@ -538,10 +568,10 @@ function loadVisualSettings() {
                 <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px;">
                     <input type="file" id="background-upload" accept="image/*" style="display: none;">
                     <button type="button" class="btn btn-secondary" onclick="document.getElementById('background-upload').click()">
-                        <i class="fas fa-upload"></i> <span data-i18n="select-image">Select Image</span>
+                        <span data-i18n="select-image">Select Image</span>
                     </button>
                     <button type="button" class="btn btn-outline-secondary" onclick="removeBackground()" id="remove-bg-btn" style="display: none;">
-                        <i class="fas fa-trash"></i> <span data-i18n="remove-background">Remove Background</span>
+                        <span data-i18n="remove-background">Remove Background</span>
                     </button>
                 </div>
                 <p class="help-text" data-i18n="background-image-support">Supports JPG, PNG formats, recommended size 1920x1080, file size not exceeding 20MB</p>
@@ -551,7 +581,7 @@ function loadVisualSettings() {
             <div class="form-group">
                 <label><span data-i18n="reset-all-visual-settings">Reset All Visual Settings</span></label>
                 <button type="button" class="btn btn-danger" onclick="resetAllVisualSettings()">
-                    <i class="fas fa-redo"></i> <span data-i18n="reset-to-default">Reset to Default Settings</span>
+                    <span data-i18n="reset-to-default">Reset to Default Settings</span>
                 </button>
                 <p class="warning-text" style="font-size: 12px; color: #dc3545; margin-top: 5px;" data-i18n="reset-warning">
                     Note: This will reset all visual settings, including fonts, background, and themes
@@ -681,23 +711,24 @@ function updateFontPreview() {
     previewBox.style.letterSpacing = letterSpacing;
     previewBox.style.color = selectedColor;
     
-    // 同时更新整个页面的字体（实时效果）
-    document.body.style.fontFamily = chineseFont;
-    document.body.style.fontSize = `${actualFontSize}px`;
-    document.body.style.lineHeight = lineHeight;
-    document.body.style.letterSpacing = letterSpacing;
-    
-    // 应用文字颜色到标题
-    const headings = document.querySelectorAll('h1, h2, h3, h4, h5, h6');
-    headings.forEach(heading => {
-        heading.style.color = selectedColor;
-    });
-    
-    // 应用文字颜色到按钮
-    const buttons = document.querySelectorAll('.btn, .settings-tab, .nav-link, .footer-link');
-    buttons.forEach(button => {
-        button.style.color = selectedColor;
-    });
+    // 实时效果只落在解读正文，不改整页字体，否则导航与说明页会被阅读字体覆盖
+    const readingBox = document.getElementById('interpretation-content');
+    if (readingBox) {
+        readingBox.style.fontFamily = chineseFont;
+        readingBox.style.fontSize = `${actualFontSize}px`;
+        readingBox.style.lineHeight = lineHeight;
+        readingBox.style.letterSpacing = letterSpacing;
+        readingBox.style.color = selectedColor;
+        readingBox.style.setProperty('--reading-ink', selectedColor);
+    }
+
+    // 同一套阅读参数同时写进 CSS 变量，介绍页与使用说明的正文也会跟着变
+    const rootEl = document.documentElement;
+    rootEl.style.setProperty('--reading-font', chineseFont);
+    rootEl.style.setProperty('--reading-size', `${actualFontSize}px`);
+    rootEl.style.setProperty('--reading-line', lineHeight);
+    rootEl.style.setProperty('--reading-track', letterSpacing);
+    rootEl.style.setProperty('--reading-ink', selectedColor);
 }
 
 // 更新字体信息
@@ -721,6 +752,12 @@ function updateFontInfo() {
 
 // 应用主题
 function applyTheme(theme) {
+    if (typeof applyThemePalette === 'function' && applyThemePalette(theme)) {
+        if (typeof updateFontPreview === 'function') {
+            updateFontPreview();
+        }
+        return;
+    }
     const themes = {
         'A': { light: '#f8f0f6', dark: '#d1b3c7' }, // 柔和粉 -> 深粉
         'B': { light: '#f0f7ff', dark: '#b3c7e6' }, // 科技蓝 -> 深蓝
@@ -878,7 +915,10 @@ function loadSavedVisualSettings() {
         actualFontSize += 2;
     }
     
-    document.body.style.fontSize = `${actualFontSize}px`;
+    const readingBox = document.getElementById('interpretation-content');
+    if (readingBox) {
+        readingBox.style.fontSize = `${actualFontSize}px`;
+    }
 }
 
 // 应用视觉设置
@@ -985,7 +1025,11 @@ function resetFontSize() {
     if (slider && valueDisplay) {
         slider.value = "18";
         valueDisplay.textContent = "18px";
-        document.documentElement.style.fontSize = "18px";
+        document.documentElement.style.fontSize = "";
+        const readingBox = document.getElementById('interpretation-content');
+        if (readingBox) {
+            readingBox.style.fontSize = "18px";
+        }
         saveVisualSettings();
         showNotification('字体大小已重置为默认值', 'success');
     }
@@ -1040,7 +1084,7 @@ function handleBackgroundUpload(event) {
                 <img src="${e.target.result}" style="max-width: 300px; max-height: 150px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
                 <div style="position: absolute; top: 10px; right: 10px; display: flex; gap: 5px;">
                     <button type="button" onclick="setAsBackground('${e.target.result}')" style="background: #28a745; color: white; border: none; border-radius: 4px; padding: 5px 10px; cursor: pointer;">
-                        <i class="fas fa-check"></i> 应用
+                        应用
                     </button>
                 </div>
             </div>
@@ -1234,7 +1278,9 @@ function applyFormSettings(settings) {
                     if (slider) {
                         slider.value = value;
                         if (valueDisplay) valueDisplay.textContent = `${value}px`;
-                        document.documentElement.style.fontSize = `${value}px`;
+                        document.documentElement.style.fontSize = "";
+                        const readingBox = document.getElementById('interpretation-content');
+                        if (readingBox) readingBox.style.fontSize = `${value}px`;
                     }
                 } else {
                     const input = visualForm.querySelector(`input[name="${key}"][value="${value}"]`);
@@ -1382,10 +1428,10 @@ function addQuestionnaireToSettings(questionnaire) {
     const questionnaireSection = document.createElement('div');
     questionnaireSection.className = 'questionnaire-settings';
     questionnaireSection.innerHTML = `
-        <h4><i class="fas fa-edit"></i> ${currentLang === 'en' ? 'Modify Knowledge Framework Questionnaire' : '修改知识框架问卷'}</h4>
+        <h4>${currentLang === 'en' ? 'Modify Knowledge Framework Questionnaire' : '修改知识框架问卷'}</h4>
         <p>${currentLang === 'en' ? 'You can re-fill the knowledge framework questionnaire to update your learning profile.' : '您可以重新填写知识框架问卷，更新您的学习画像。'}</p>
         <button class="btn btn-secondary" onclick="updateQuestionnaire()">
-            <i class="fas fa-redo"></i> ${currentLang === 'en' ? 'Re-fill Questionnaire' : '重新填写问卷'}
+            ${currentLang === 'en' ? 'Re-fill Questionnaire' : '重新填写问卷'}
         </button>
     `;
     
@@ -1437,7 +1483,7 @@ function loadQuestionnaireToModal() {
                 saveButton.onclick = submitUpdatedQuestionnaire;
                 // 获取当前语言
                 const currentLang = window.languageManager ? window.languageManager.getCurrentLanguage() : (localStorage.getItem('language') || 'zh');
-                saveButton.innerHTML = `<i class="fas fa-save"></i> ${currentLang === 'en' ? 'Save Questionnaire' : '保存问卷'}`;
+                saveButton.innerHTML = `${currentLang === 'en' ? 'Save Questionnaire' : '保存问卷'}`;
             }
             
             // 修改取消按钮的行为，使其调用closeQuestionnaireModal函数
