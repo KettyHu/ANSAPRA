@@ -55,6 +55,14 @@ def main():
     assert unit_detail.json()["unit"]["text"] == first["text"], "unit text drift"
     print("[ok] unit detail matches the plan preview")
 
+    refetch = session.get(BASE + "/api/v2/paper/%s" % plan["paper_id"], timeout=10)
+    assert refetch.ok, refetch.text
+    refetched = refetch.json()
+    ref_ids = [u["unit_id"] for u in refetched["units"]]
+    prep_ids = [u["unit_id"] for u in plan["units"]]
+    assert ref_ids == prep_ids, "replan must keep the cached paper's units"
+    print("[ok] replan: cached paper keeps %d stored units/ids" % len(ref_ids))
+
     item = session.post(BASE + "/api/v2/quiz",
                         json={"paper_id": plan["paper_id"], "unit_id": first["unit_id"], "language": "zh"},
                         timeout=10).json()

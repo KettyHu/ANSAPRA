@@ -117,6 +117,12 @@ def check_engine():
     eng2 = engine_mod.AdaptiveEngine(root=tmp)
     plan2 = eng2.prepare("selfcheck@example.com", SAMPLE, title="Cell wall")
     assert plan2["stats"]["units"] == plan["stats"]["units"]
+    # cached-paper replan must keep the stored units, ids and spans
+    cached = eng2.store.load_paper(plan["paper_id"])
+    plan3 = eng2.replan("selfcheck@example.com", plan["paper_id"])
+    assert [u["unit_id"] for u in plan3["units"]] == [u["unit_id"] for u in cached["units"]]
+    assert plan3["stats"]["units"] == len(cached["units"])
+    print("[ok] replan: cached paper keeps its stored units and ids")
     print("[ok] engine: prepare/quiz/answer/feedback/profile + persistence")
     print("     first unit -> %s | b=%.2f | p(BUILD)=%.2f | %s" % (
         first["type"], first["b"], first["p"]["BUILD"], first["mode"]))
