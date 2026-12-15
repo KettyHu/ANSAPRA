@@ -6,6 +6,76 @@ cycle. Everything below is implemented in `adaptive/` unless stated otherwise.
 
 ---
 
+## 2026-12-15 — patch 2.1.1: cleaner PDF extraction, aligned upload size, DOCX dep
+
+### 1. Changes
+
+1. **PyMuPDF as first-choice PDF extractor (backend, additive).**
+   `extract_text_from_pdf_advanced()` now opens with PyMuPDF (`fitz`), whose
+   layout reconstruction keeps words and line breaks intact far better than the
+   old PyPDF2-first chain. It is an optional guarded branch: if `pymupdf` is
+   absent it falls through to PyPDF2 → pdfplumber → pdfminer unchanged.
+   Encrypted PDFs still return the explicit "encrypt" message.
+2. **Ligature expansion in text cleanup.** `_normalize_pdf_text()` now expands
+   the common Latin ligatures ﬁ→fi, ﬂ→fl, ﬀ→ff, ﬃ→ffi, ﬄ→ffl, ﬅ/ﬆ→st, in
+   addition to hyphen-break joining, U+FFFD removal and whitespace folding.
+3. **Upload size limit aligned to 20 MB.** Backend `MAX_CONTENT_LENGTH` was
+   16 MB while the frontend check and help copy said 20 MB; the backend is now
+   20 MB and every en/zh help string that mentioned 16 MB was updated to 20 MB.
+4. **Dependencies.** `pymupdf==1.28.0` is pinned in `requirements.txt`; the
+   local Python 3.13 environment now also has `python-docx==1.1.0`, so the
+   DOCX branch can be exercised locally (it was previously ImportError-skipped).
+
+### 2. Concepts and algorithms touched
+
+- No learner-model change this round. IRT 2PL, Elo calibration, BKT mastery,
+  ZPD rule band and LinUCB hand-over are untouched; only upstream source text
+  feeding them is cleaner.
+- The extractor chain is a fallback pipeline: prefer the engine that best
+  preserves reading order, keep older engines as degradation paths. The
+  normalization step stays lossless with respect to wording — no rewriting,
+  summarising or fabricated content.
+
+### 3. Files
+
+- `app.py` — fitz first-choice branch; ligature map in `_normalize_pdf_text`;
+  `MAX_CONTENT_LENGTH` = 20 MB.
+- `requirements.txt` — add `pymupdf==1.28.0`.
+- `static/lang/translations.json` — en/zh help strings 16 MB → 20 MB.
+- `static/js/main.js` — help fallback string 16 MB → 20 MB.
+- `static/js/language.js` — translations cache query bumped to `?v=135`.
+- `templates/index.html` — `main.js` cache query bumped to `?v=135`.
+- `docs/CHANGELOG-adaptive.md` — this entry.
+
+### 4. Verification
+
+- `py_compile app.py`: OK.
+- Extraction probe on two real PDFs from `uploads/`: both extracted via
+  PyMuPDF; 0 residual ligature codepoints; words such as "Embryology",
+  "University", "Mathematics" are intact (previously split mid-word under
+  PyPDF2).
+- `tools/selfcheck_adaptive.py`: all checks passed (unitise, model, policy L0,
+  bandit hand-over, replan, engine persistence).
+- `tools/e2e_adaptive_http.py`: HTTP layer OK (health, guest login, prepare,
+  unit detail, replan, quiz, answer, feedback, profile).
+- `tools/ui_selfcheck.py`: ALL GREEN — panel/TOC render, expansion, reading
+  font/size/colour, panel chrome sans, no horizontal overflow, no U+FFFD,
+  sane width, terms-first in BUILD, reveal in SKIM.
+- python-docx round-trip: paragraphs and a table read back correctly.
+
+### 5. Open issues and next steps
+
+- Scanned-image PDFs still have no OCR; they fall through to the generic
+  guidance message and can be diagnosed via `/api/debug/pdf`.
+- Dictionary-level repair of rare mid-word splits from hostile layouts is not
+  implemented; PyMuPDF already removes the common PyPDF2 artifacts, but an
+  edge case may still slip through.
+- Phase B mode-aware text rewriting, human-rated cold-start difficulty
+  validation, semantic distractors, a standalone profile dashboard, and
+  questionnaire backfill for existing learners remain open.
+
+---
+
 ## 2026-12-15 — patch 2.1.0: PDF input cleanup + plain-language intro highlights
 
 ### 1. Changes

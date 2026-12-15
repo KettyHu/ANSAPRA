@@ -4950,7 +4950,7 @@ function loadInstructions() {
                 
                 <h4><span data-i18n="step-3-title">3. 进行论文解读</span></h4>
                 <ul>
-                    <li><strong><span data-i18n="upload-papers">上传论文：</span></strong><span data-i18n="upload-papers-desc">支持拖拽上传或文件选择，最大支持16MB文件；pdf、docx文件均可接受</span></li>
+                    <li><strong><span data-i18n="upload-papers">上传论文：</span></strong><span data-i18n="upload-papers-desc">支持拖拽上传或文件选择，最大支持20MB文件；pdf、docx文件均可接受</span></li>
                     <li><strong><span data-i18n="text-input">文本输入：</span></strong><span data-i18n="text-input-desc">直接粘贴论文摘要或关键段落（最长支持5000字符）</span></li>
                     <li><strong><span data-i18n="generate-analysis">生成解读：</span></strong><span data-i18n="generate-analysis-desc">点击"开始解读"按钮，等待AI生成详细分析</span></li>
                 </ul>

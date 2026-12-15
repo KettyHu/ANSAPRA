@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-production')
-app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB限制
+app.config['MAX_CONTENT_LENGTH'] = 20 * 1024 * 1024  # 20MB，与前端文件大小提示一致
 # HTTPS 部署默认开启 Secure Cookie；若临时用 http 调试，可在 .env 设 SESSION_COOKIE_SECURE=0
 app.config['SESSION_COOKIE_SECURE'] = os.environ.get('SESSION_COOKIE_SECURE', '1') != '0'
 app.config['SESSION_COOKIE_HTTPONLY'] = True
@@ -127,11 +127,18 @@ def create_user(email, username, password, questionnaire=None):
 def _normalize_pdf_text(text):
     """Light cleanup for text extracted from PDFs.
 
-    Joins hyphenated line breaks, drops U+FFFD replacement characters and
-    collapses runs of whitespace. It does not rewrite or summarise content.
+    Joins hyphenated line breaks, expands common ligatures, drops U+FFFD
+    replacement characters and collapses runs of whitespace. It does not
+    rewrite or summarise content.
     """
     if not text:
         return ""
+    ligatures = {
+        "ﬁ": "fi", "ﬂ": "fl", "ﬀ": "ff",
+        "ﬃ": "ffi", "ﬄ": "ffl", "ﬅ": "st", "ﬆ": "st",
+    }
+    for _lig, _rep in ligatures.items():
+        text = text.replace(_lig, _rep)
     text = text.replace("�", "")
     # "collec-\ntion" -> "collection"
     text = re.sub(r"([A-Za-z])-\n([A-Za-z])", r"\1\2", text)
@@ -147,7 +154,40 @@ def extract_text_from_pdf_advanced(file_bytes):
     返回：(success, text_or_error_message)
     """
     try:
-        # 方法1：先尝试PyPDF2
+        # 方法1：PyMuPDF（对双栏/换行排版还原最好，优先使用）
+        try:
+            import fitz
+
+            doc = fitz.open(stream=file_bytes, filetype="pdf")
+            if doc.is_encrypted:
+                try:
+                    doc.authenticate("")
+                except Exception:
+                    return False, "PDF文件已加密，无法读取内容。请上传未加密的PDF文件。"
+
+            text_content = ""
+            for page_num in range(len(doc)):
+                try:
+                    page_text = doc[page_num].get_text()
+                    if page_text and page_text.strip():
+                        filtered_text = filter_pdf_metadata(page_text)
+                        if filtered_text and filtered_text.strip():
+                            text_content += f"第{page_num+1}页:\n{filtered_text}\n\n"
+                        elif page_text.strip():
+                            text_content += f"第{page_num+1}页:\n{page_text}\n\n"
+                except Exception:
+                    continue
+            doc.close()
+
+            if text_content.strip():
+                logger.info(f"PyMuPDF成功提取文本，长度: {len(text_content)}")
+                return True, _normalize_pdf_text(text_content)
+        except ImportError:
+            logger.warning("PyMuPDF未安装，跳过")
+        except Exception as e:
+            logger.warning(f"PyMuPDF解析失败: {e}")
+
+        # 方法2：PyPDF2
         try:
             from PyPDF2 import PdfReader
             
@@ -191,7 +231,7 @@ def extract_text_from_pdf_advanced(file_bytes):
         except Exception as e:
             logger.warning(f"PyPDF2解析失败: {e}")
         
-        # 方法2：尝试pdfplumber（如果安装）
+        # 方法3：尝试pdfplumber（如果安装）
         try:
             import pdfplumber
             
@@ -226,7 +266,7 @@ def extract_text_from_pdf_advanced(file_bytes):
         except Exception as e:
             logger.warning(f"pdfplumber解析失败: {e}")
         
-        # 方法3：尝试pdfminer.six（更强大的解析器）
+        # 方法4：尝试pdfminer.six（更强大的解析器）
         try:
             from pdfminer.high_level import extract_text as pdfminer_extract_text
             from pdfminer.pdfparser import PDFSyntaxError
