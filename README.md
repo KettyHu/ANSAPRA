@@ -4,221 +4,191 @@
 
 **Adaptive Natural Science Academic Paper Reading Agent**
 
-An adaptive reading agent that turns primary scientific literature into explanations a high-school student can actually finish.
+An adaptive reading companion that breaks a natural-science paper into units
+matched to your current level: a per-unit reading mode, check quizzes, and a
+five-dimension ability profile that updates after every answer.
 
-[![Website](https://img.shields.io/badge/live-ansapra.com-2f6fed?style=flat-square&logo=googlechrome&logoColor=white)](https://ansapra.com)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![Flask](https://img.shields.io/badge/Flask-2.3-000000?style=flat-square&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
-[![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/KettyHu/ANSAPRA?style=flat-square&color=ff7a45)](https://github.com/KettyHu/ANSAPRA/releases)
+[Live site](https://ansapra.com) ·
+[Architecture](docs/ANSAPRA-adaptive-reading-architecture.md) ·
+[Adaptive engine overview](README-adaptive.md) ·
+[Changelog](docs/CHANGELOG-adaptive.md)
 
-[Website](https://ansapra.com) · [Quick Start](#quick-start) · [Local Deployment](docs/LOCAL_DEPLOY.md) · [Release Process](docs/RELEASE.md) · [Roadmap](#roadmap)
+<img src="https://raw.githubusercontent.com/KettyHu/KettyHu/main/assets/ansapra-bee.png" alt="ANSAPRA bee mascot" width="120" />
 
 </div>
 
 ---
 
-## Table of Contents
+## Overview
 
-- [Why ANSAPRA](#why-ansapra)
-- [What It Does](#what-it-does)
-- [How It Works](#how-it-works)
-- [Tech Stack](#tech-stack)
-- [Quick Start](#quick-start)
-- [Configuration](#configuration)
-- [API Reference](#api-reference)
-- [Data Model](#data-model)
-- [Project Structure](#project-structure)
-- [Roadmap](#roadmap)
-- [Security](#security)
-- [Contributing](#contributing)
-- [License](#license)
+Scientific papers are written for researchers, so most high-school readers
+stall at the methods and jargon. Existing tools either target experts or
+reduce a paper to a pop-science summary. ANSAPRA sits between those two
+extremes: it keeps the source text intact and adapts **how each part is
+presented** to the reader's estimated ability.
+
+The adaptive pipeline does not call an LLM to rewrite the paper. Its plan is
+deterministic and auditable: every rendered judgement binds to a verified
+source span, so the system cannot hallucinate a sentence that is not in the
+paper.
+
+### 中文简介
+
+ANSAPRA（Adaptive Natural Science Academic Paper Reading Agent）是一个面向
+高中生的自然科学论文自适应阅读工具。它把一篇论文拆成可定位的阅读单元，
+根据读者当前的能力估计，为每个单元决定速读 / 搭建 / 深读 / 检测的阅读方式，
+并在答题与阅读行为之后更新能力画像与概念掌握度。自适应规划链路不调用大模型
+改写原文，所有判断都绑定回原文可引用的片段，避免生成论文中不存在的内容。
 
 ---
 
-## Why ANSAPRA
-
-Scientific academic papers — **Primary Scientific Literature (PSLs)** — carry the most cutting-edge findings in the scientific community. They circulate inside research fields, yet they rarely cross into public science education. As a result, very few high-school students ever build the habit of reading them.
-
-Our preliminary research traced the gap to three causes:
-
-1. **Readability collapse** — dense methods sections, undisclosed assumptions, domain jargon.
-2. **Poor visual scaffolding** — figures that assume expert background knowledge.
-3. **No reader built for this audience** — tools either target researchers or reduce papers to pop-science summaries.
-
-**ANSAPRA** (*Adaptive Natural Science Academic Paper Reading Agent*) closes the third gap. It reads a paper the way a specific student would need to read it: anchored to that student's knowledge framework, calibrated to their reading purpose, and paced to the time they are willing to spend.
-
-The project focuses on the five natural-science branches — physics, astronomy, chemistry, biology, and Earth science — and links readers onward to *Nature* and *Science*.
-
-## What It Does
+## What it does
 
 | Capability | Description |
 | --- | --- |
-| **Adaptive interpretation** | Every explanation is generated against the user's questionnaire-derived profile: knowledge reserve, learning-style preference, knowledge-framework shape, ability level, reading focus, inquiry tendency. |
-| **Framework-anchored analogy** | New concepts are explained by mapping them onto what the reader already knows (e.g. a circuit explained through the vascular system). This is the core design commitment, not a stylistic extra. |
-| **Paragraph-aligned reading** | One paper paragraph maps to one interpretation block, so the reader can always trace an explanation back to the source. |
-| **Terminology deep-dive** | Bilingual (EN/CN) term entries with no length cap; depth adapts to the reader's stated preparation level. |
-| **Self-test + thinking questions** | High-depth questions with answers that cite the corresponding passage of the original paper. |
-| **Auto-generated figures** | Mind map, flowchart, table, or statistical chart rendered from Mermaid / Markdown according to the reader's preference. |
-| **Searchable reading history** | Timestamped records of papers, keywords, and conversations feed the dynamic profile. |
-| **Reading comfort controls** | Background theme, text colour, font family, size, spacing, and CN/EN interface. |
-| **Session restore** | Returning users land back in the reading view they left. |
+| Per-unit reading mode | Each unit gets its own SKIM / BUILD / DEEP / CHECK decision for the current reader. |
+| Adapted ordering | When estimated ability is low, term units are promoted to the front as pre-teaching. |
+| Five-dimension profile | Ability is tracked on `vocab`, `concept`, `method`, `stat`, `lang` — not one single score. |
+| Concept mastery | Bayesian Knowledge Tracing tracks per-concept mastery, with a 21-day forgetting half-life. |
+| Built-in check items | Deterministic cloze / role items; the answer key stays server-side and is never sent to the client. |
+| Auditable decisions | Rule-based ZPD band first; a LinUCB contextual bandit takes over only after enough logged events. |
 
-## How It Works
+---
 
-```mermaid
-flowchart LR
-    A[Upload PDF / DOCX / TXT<br/>or paste text ≤ 5,000 chars] --> B[Multi-stage text extraction<br/>PyPDF2 → pdfplumber → pdfminer]
-    B --> C[Metadata & noise filter<br/>scanned-PDF detection]
-    C --> D[Profile assembly<br/>questionnaire + settings + history]
-    D --> E[Prompt composition<br/>persona, habits, framework, paper]
-    E --> F[DeepSeek Chat API]
-    F --> G[Structured interpretation<br/>keywords · per-paragraph reading · terms · self-test · thinking · extensions · related papers]
-    F --> H[Mermaid / Markdown figures]
-    G --> I[Persisted history & dynamic profile]
-```
+## How it works
 
-The pipeline is deliberately layered: extraction fails soft (three parsers in sequence), and each interpretation layer is regenerated rather than cached, so a profile change is reflected on the next read.
+For one paper, the engine runs five steps:
 
-## Tech Stack
+1. **Unitise** — split the text into PMER-labelled propositions (`CLAIM`,
+   `METHOD`, `EVIDENCE`, `TERM`, `CONTEXT`) with exact source offsets; a
+   judgement without a matching span is dropped.
+2. **Calibrate** — unit difficulty starts from a cold-start surface model
+   (length, term density, numeric density, syntactic load, code-switching,
+   concept novelty), then refines through the shared Elo item bank.
+3. **Plan** — a zone-of-proximal-development rule band picks the initial mode
+   per unit; after 16 logged events, a LinUCB bandit may refine the choice,
+   clipped to at most one step of intensity.
+4. **Serve** — the reader opens a unit; its presentation follows the mode
+   (gist reveal, term strip first, data chips, quiz-first) and may answer one
+   check item.
+5. **Update** — Elo moves unit difficulty, 2PL IRT moves the reader's ability
+   vector, BKT moves concept mastery, and the bandit learns the payoff of the
+   chosen mode.
 
-- **Backend** — Flask 2.3, Werkzeug, Python 3.10+
-- **Serving** — Gunicorn (`gunicorn_config.py`) behind Nginx
-- **Document parsing** — PyPDF2, optional pdfplumber / pdfminer.six, python-docx
-- **Model** — DeepSeek Chat Completions API (`deepseek-chat`)
-- **Storage** — JSON document store (`data/users.json`)
-- **Frontend** — HTML5, CSS3, vanilla JavaScript (no build step)
+### Algorithms and theory
 
-## Quick Start
+- **2PL item response theory** — pass probability `p = 1 / (1 + exp(-a·(θ − b − δ)))`.
+- **Elo online calibration** — unit difficulty moves toward observed outcome,
+  with a shrinking step size so one click cannot move a unit by a full point.
+- **Bayesian Knowledge Tracing** — per-concept posterior with slip, guess and
+  learn parameters, plus exponential forgetting between sessions.
+- **LinUCB contextual bandit** — disjoint linear UCB (Li et al., 2010), one
+  ridge model per arm; cold start stays with the rule band until the event
+  threshold is reached.
+- **PMER proposition typing** — functional layering of a sentence by cue lexicon,
+  adapted from Kintsch's construction-integration view of comprehension.
 
-### Hosted
+The full parameter table, data model and open backlog are in
+[`README-adaptive.md`](README-adaptive.md).
 
-Open **<https://ansapra.com>**. Registration walks you through the knowledge-framework questionnaire, which is what makes the interpretation adaptive.
+---
 
-### Local
+## Tech stack
 
-Full walkthrough: **[docs/LOCAL_DEPLOY.md](docs/LOCAL_DEPLOY.md)**
+- **Backend** — Python, Flask 2.3; the adaptive engine is standard-library
+  only (no numpy / database dependency) so it runs on the deployment host
+  as-is.
+- **Frontend** — vanilla JavaScript panel mounted on a single template; CSS
+  overlay layer; zh / en language bundles.
+- **Persistence** — atomic JSON files under a process lock; runtime state is
+  git-ignored and never committed.
 
-```bash
-git clone https://github.com/KettyHu/ANSAPRA.git
-cd ANSAPRA
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+Runtime dependencies are listed in [`requirements.txt`](requirements.txt).
+
+---
+
+## Quick start
+
+```powershell
+# from the project root
 pip install -r requirements.txt
-cp .env.example .env        # then add your DeepSeek API key
-python scripts/setup_local.py
+
+$env:PORT = '5055'
+$env:SESSION_COOKIE_SECURE = '0'
+python app.py
 ```
 
-Then visit `http://127.0.0.1:5000`.
+Then open `http://127.0.0.1:5055/`.
 
-### Production
+### Self-check
 
-```bash
-gunicorn -c gunicorn_config.py app:app
+With the Python interpreter that has Flask installed:
+
+```powershell
+python tools/selfcheck_adaptive.py   # offline: units, model, policy, bandit, round-trip
+python tools/e2e_adaptive_http.py    # HTTP: prepare, unit, quiz, answer, profile
+python tools/ui_selfcheck.py         # headless Chrome: settings, layout, encoding
 ```
 
-Nginx reverse proxy with a `client_max_body_size 16m;` directive is required, matching the app's upload ceiling.
+Smoke targets: `GET /` returns the entry page, `GET /api/v2/health` and
+`GET /v2-demo` return 200.
 
-## Configuration
+---
 
-All secrets come from the environment. **No key belongs in source code.**
-
-| Variable | Required | Default | Purpose |
-| --- | --- | --- | --- |
-| `DEEPSEEK_API_KEY` | yes | — | DeepSeek API credential |
-| `SECRET_KEY` | yes (prod) | dev fallback | Flask session signing |
-| `PORT` | no | `5002` | Dev server port |
-| `ADOBE_CLIENT_ID` | no | — | Optional Adobe integration |
-| `MAX_CONTENT_LENGTH` | no | 16 MB | Upload ceiling |
-
-See [`.env.example`](.env.example).
-
-## API Reference
-
-| Method | Endpoint | Auth | Description |
-| --- | --- | --- | --- |
-| `POST` | `/api/register` | — | Create account with questionnaire |
-| `POST` | `/api/login` | — | Session login |
-| `POST` | `/api/logout` | session | Clear session |
-| `POST` | `/api/guest` | — | Guest session (read-only history) |
-| `GET` | `/api/check-auth` | — | Session probe |
-| `GET`/`POST` | `/api/user/settings` | session | Read / update reading + visual settings |
-| `POST` | `/api/change-password` | session | Change password |
-| `POST` | `/api/delete-account` | session | Delete account and history |
-| `GET`/`PUT` | `/api/user/questionnaire` | session | Read / update profile questionnaire |
-| `GET` | `/api/user/profile` | session | Derived profile analysis |
-| `POST` | `/api/interpret` | session | Primary interpretation pipeline |
-| `POST` | `/api/generate-charts` | session | Mermaid / Markdown figure generation |
-| `POST` | `/api/chat` | session | Follow-up Q&A grounded in the paper |
-| `GET` | `/api/history` | session | Reading history |
-| `GET` | `/api/chat/history` | session | Conversation history |
-| `POST` | `/api/save-interpretation` | session | Persist an interpretation |
-| `GET` | `/api/get-interpretation-history` | session | Saved interpretations |
-| `GET` | `/api/get-latest-interpretation` | session | Resume last reading |
-| `GET` | `/api/files/<name>` | session | Download an uploaded file |
-| `POST` | `/api/debug/pdf` | — | PDF diagnostics (should be admin-only) |
-| `GET` | `/health` | — | Liveness probe |
-
-## Data Model
+## Project structure
 
 ```
-data/users.json
-└── <email>
-    ├── id, username, password_hash      # Werkzeug PBKDF2
-    ├── questionnaire                    # profile source of truth
-    ├── settings
-    │   ├── reading                      # preparation, purpose, time, style, depth, test_type, chart_types
-    │   ├── visual                       # theme, text_color, font_size, font_family
-    │   └── language
-    ├── reading_history[]                # capped records
-    └── chat_history[]                   # capped at 50
-```
-
-## Project Structure
-
-```
-ANSAPRA/
-├── app.py                  # Flask app, routes, prompt construction, PDF pipeline
-├── data_manager.py         # JSON persistence layer  (required at runtime)
-├── run_local.py            # legacy local bootstrap
-├── gunicorn_config.py      # production server config
-├── requirements.txt
-├── templates/index.html    # single-page shell
+ANSAPRA_local/
+├── app.py                  # Flask entry, blueprint registration, routes
+├── adaptive/               # adaptive engine package
+│   ├── text_utils.py       # normalisation, splitting, concept extraction
+│   ├── units.py            # unit builder, PMER typing, difficulty
+│   ├── model.py            # 2PL, Elo, theta update, BKT, decay, priors
+│   ├── policy.py           # ZPD rule band, navigation flags, LinUCB
+│   ├── store.py            # atomic JSON persistence
+│   ├── engine.py           # prepare / plan / feedback / quiz / profile
+│   └── api.py              # /api/v2 blueprint endpoints
+├── templates/index.html     # #adaptive-panel mount point
 ├── static/
-│   ├── css/style.css
-│   ├── js/{main,settings,language}.js
-│   └── lang/{translations,formatted_translations}.json
-├── scripts/setup_local.py  # reproducible local bootstrap
-├── docs/{LOCAL_DEPLOY,RELEASE}.md
-└── .github/workflows/release.yml
+│   ├── js/adaptive.js      # panel rendering, quiz UI, feedback
+│   ├── css/premium.css     # panel styles and reading-setting priority
+│   └── lang/               # zh / en translation bundles
+├── tools/                  # offline, HTTP and UI self-check scripts
+├── docs/                   # architecture, questionnaire spec, changelog
+└── data/adaptive/          # runtime state (git-ignored)
 ```
 
-## Roadmap
+---
 
-- [ ] **v1.1** — modular refactor (`app.py` → blueprints: `auth`, `reading`, `profile`, `figures`); secrets rotated and env-only
-- [ ] **v1.2** — move from `users.json` to SQLite + Alembic; per-user row locking; password reset by email
-- [ ] **v1.3** — streaming responses (SSE) so long interpretations render progressively
-- [ ] **v1.4** — OCR fallback (Tesseract / cloud OCR) for scanned PDFs
-- [ ] **v1.5** — citation extraction (DOI → Crossref) replacing free-text "related papers"
-- [ ] **v2.0** — teacher dashboard, class cohorts, aggregate literacy analytics
+## Status
 
-## Security
+**Implemented:** unitisation with verified source spans; five-dimension theta
+with questionnaire priors; 2PL pass probability, Elo calibration, BKT mastery
+and forgetting; L0 rules with L1 LinUCB hand-over; deterministic check items;
+cached papers, atomic persistence and an append-only event log; per-unit
+presentation adaptations.
 
-See [SECURITY.md](SECURITY.md) for the disclosure policy and the hardening checklist. Operational rule of thumb: the API key is a budget, and every unauthenticated endpoint spends from it.
+**Open backlog:** questionnaire backfill for existing learners; per-mode text
+rewriting (Phase B inflate); validation of cold-start difficulty against human
+ratings; semantic distractor generation; a standalone reader dashboard;
+questionnaire-driven presentation defaults.
 
-## Contributing
+---
 
-1. Branch from `main`: `feat/<scope>` or `fix/<scope>`.
-2. Keep prompts in one module; never inline a secret.
-3. Run `python -m compileall app.py` and a manual smoke test of `/api/interpret` before opening a PR.
-4. Bilingual commit messages (`feat: ... / 新增 ...`).
-5. Every release follows [docs/RELEASE.md](docs/RELEASE.md).
+## Docs
+
+- [`docs/ANSAPRA-adaptive-reading-architecture.md`](docs/ANSAPRA-adaptive-reading-architecture.md) — full design proposal (Kintsch model, PMER, two-phase generation, evaluation, risks).
+- [`docs/ANSAPRA-v2-questionnaire-and-upgrades.md`](docs/ANSAPRA-v2-questionnaire-and-upgrades.md) — questionnaire redesign and product backlog.
+- [`docs/CHANGELOG-adaptive.md`](docs/CHANGELOG-adaptive.md) — per-cycle change record.
+- [`README-adaptive.md`](README-adaptive.md) — engine code map, data model and tunable parameters.
+
+---
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Interpretations produced by the model remain advisory study material, not a substitute for reading the source paper.
+Released under the MIT License — see [`LICENSE`](LICENSE).
 
-<div align="center">
+## Contact
 
-**ANSAPRA** · built for the reader who is one paper away from falling in love with science.
-
-</div>
+Maintained by [KettyHu](https://github.com/KettyHu). Open an issue on this
+repository for questions, feedback or collaboration.
