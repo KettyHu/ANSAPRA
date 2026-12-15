@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#FAF9F5">
     <title>ANSAPRA - 高中生自然科学论文自适应阅读智能体</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=133">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}?v=133">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}?v=134">
     <!-- PDF.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <!-- Adobe PDF Embed API -->
@@ -164,7 +164,34 @@
                         <p data-i18n="philosophy-paragraph-2">通过前期调研，我们发现这一社会痛点的成因主要包括论文可读性下降、视觉呈现效果差等，而其中最具有影响力的是专门针对高中生、支持用户个性化设置的论文阅读程序的缺乏。</p>
                         <p data-i18n="philosophy-paragraph-3">为解决上述问题，我们决定开发 ANSAPRA，其名称源自"Adaptive Natural Science Academic Paper Reading Agent"的缩写。本项目从自然科学学术论文入手，关联Nature、SCI顶级期刊，对用户整体自然科学素养提升具有重要意义。</p>
                     </div>
-                    
+
+                    <div class="content-section adaptive-highlights">
+                        <h3 data-i18n="adaptive-highlights-title">ANSAPRA 是怎样做到自适应的</h3>
+                        <p class="adaptive-highlights-sub" data-i18n="adaptive-highlights-sub">和“粘贴论文出摘要”的工具不同，ANSAPRA 不改写原文，而是调整阅读顺序、单元模式与呈现方式。</p>
+                        <div class="highlight-grid">
+                            <div class="highlight-card">
+                                <div class="highlight-num">01</div>
+                                <h4 data-i18n="highlight-1-title">拆成可定位的小单元</h4>
+                                <p data-i18n="highlight-1-desc">论文按命题切分成单元，每个单元都绑定回原文片段，后续判断都能溯源。</p>
+                            </div>
+                            <div class="highlight-card">
+                                <div class="highlight-num">02</div>
+                                <h4 data-i18n="highlight-2-title">按水平选择阅读方式</h4>
+                                <p data-i18n="highlight-2-desc">结合能力估计与单元难度，为每个单元决定速读、搭建、深读或检测的阅读模式。</p>
+                            </div>
+                            <div class="highlight-card">
+                                <div class="highlight-num">03</div>
+                                <h4 data-i18n="highlight-3-title">答题后更新能力画像</h4>
+                                <p data-i18n="highlight-3-desc">作答与阅读行为会更新五维能力、概念掌握度和单元难度，越用越贴合读者。</p>
+                            </div>
+                            <div class="highlight-card">
+                                <div class="highlight-num">04</div>
+                                <h4 data-i18n="highlight-4-title">规划可追溯，不编造</h4>
+                                <p data-i18n="highlight-4-desc">规划链路由确定性规则与上下文老虎机完成，不调用大模型改写原文，不会生成论文里不存在的句子。</p>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="content-section">
                         <h3 data-i18n="Basic Content of Natural Science">自然科学基本内容</h3>
                         <p data-i18n="natural-science-paragraph-1">自然科学是一个学习并研究自然界物质、能量及其相互作用规律的学科体系，涵盖物理学、天文学、化学、生物学与地球科学五大分支，同时也包含了许多跨学科科目。</p>
@@ -435,7 +462,7 @@
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.9/dist/purify.min.js"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}?v=134"></script>
     <script src="{{ url_for('static', filename='js/settings.js') }}?v=134"></script>
-    <script src="{{ url_for('static', filename='js/language.js') }}?v=134"></script>
+    <script src="{{ url_for('static', filename='js/language.js') }}?v=135"></script>
     <script src="{{ url_for('static', filename='js/adaptive.js') }}?v=134"></script>
     <!-- 全屏问卷模态框 -->
     <div id="full-questionnaire-modal" class="modal" style="display: none; margin: 0; padding: 0;">

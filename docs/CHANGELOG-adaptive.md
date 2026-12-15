@@ -6,7 +6,81 @@ cycle. Everything below is implemented in `adaptive/` unless stated otherwise.
 
 ---
 
-## 2026-12-12 — patch 2.0.1: cached-paper replan + smoke endpoint
+## 2026-12-15 — patch 2.1.0: PDF input cleanup + plain-language intro highlights
+
+### 1. Changes
+
+1. **PDF input normalization (backend, additive).** New `_normalize_pdf_text()`
+   in `app.py`: joins hyphenated line breaks (`collec-\ntion` → `collection`),
+   drops U+FFFD replacement characters, and collapses runs of whitespace. It
+   is applied to every successful extraction branch (PyPDF2, pdfplumber,
+   pdfminer) before the cleaned text reaches both the legacy interpretation
+   prompt and the adaptive `prepare()` call. Content is not rewritten or
+   summarised.
+2. **Intro page — plain-language highlights.** A new "How ANSAPRA adapts"
+   section sits after the development philosophy: four cards explain, in
+   non-technical language, (1) source-bound unit splitting, (2) level-matched
+   per-unit reading mode, (3) profile updates after answering, and (4)
+   traceable, non-fabricated planning. zh/en strings added to
+   `static/lang/translations.json`; a responsive two-to-one card grid was
+   added to `premium.css` using the existing paper/line/accent tokens.
+3. **Asset cache busting.** `premium.css` → `?v=134`, `language.js` →
+   `?v=135`, `translations.json` fetch → `?v=134`.
+
+### 2. Concepts and algorithms touched
+
+- No learner-model change this round. The IRT 2PL pass probability, Elo item
+  calibration, BKT concept mastery, ZPD rule band and LinUCB hand-over are
+  untouched; only the text fed into them is cleaned upstream.
+- The intro cards restate the existing pipeline in plain terms: PMER
+  proposition unitisation with verified spans, the L0 ZPD rule band (with L1
+  LinUCB after 16 events), five-dimension theta + BKT mastery updates, and the
+  deterministic, evidence-bound planning guarantee.
+
+### 3. Files
+
+- `app.py`: `import re`, `_normalize_pdf_text()`, applied in all three
+  extraction return paths.
+- `templates/index.html`: highlights section markup; CSS/JS version bumps.
+- `static/css/premium.css`: `.highlight-grid`, `.highlight-card`,
+  `.highlight-num`, responsive media query.
+- `static/lang/translations.json`: 10 new keys in each locale.
+- `static/js/language.js`: translations cache-bust query.
+
+### 4. Verified
+
+- `tools/selfcheck_adaptive.py`: offline all green — 10 units, spans
+  verified; IRT / Elo / BKT / theta behave; L0 policy splits weak vs strong;
+  bandit switches to L1 after 16 events; replan keeps stored units/ids.
+- `tools/e2e_adaptive_http.py`: HTTP all green — guest login, 10-unit plan,
+  unit detail matches preview, replan keeps units/ids, cloze quiz, answer
+  returns `b_delta / ability / reward`, profile records events.
+- `tools/ui_selfcheck.py`: ALL GREEN — panel renders, TOC matches cards,
+  units expand, reading font/size/colour applied, panel chrome sans, no
+  horizontal overflow, zero U+FFFD, BUILD terms and SKIM reveal present.
+- Health: `/v2-demo` 200, `/api/v2/health` 200, `/login` 200; new markup and
+  CSS/i18n bundles return 200; `app.py` compiles; CSS braces balanced.
+
+### 5. Known limits / next
+
+- **DOCX dependency gap (local):** `python-docx` is not installed in the
+  local Python 3.13 interpreter, so DOCX upload fails locally; the production
+  deployment environment may differ. `pdfplumber` and `pdfminer` are also
+  absent locally, leaving PyPDF2 as the only active extractor locally.
+- PyPDF2 still inserts mid-word spaces in layout-heavy PDFs (e.g.
+  "Embryolog y"); dictionary-based dehyphenation was not attempted this round.
+- Frontend file-size guard says 20 MB while the backend
+  `MAX_CONTENT_LENGTH` is 16 MB; message alignment is still open.
+- Scanned / encrypted PDFs return generic guidance; `/api/debug/pdf` remains
+  the troubleshooting endpoint.
+- Earlier backlog unchanged: per-mode text rewriting (Phase B inflate),
+  cold-start difficulty validation against human ratings, semantic
+  distractors, standalone reader dashboard, questionnaire backfill for
+  existing learners.
+
+---
+
+
 
 ### 1. Changes
 

@@ -13,6 +13,7 @@ import uuid
 import logging
 import time
 import io
+import re
 
 # 配置日志
 logging.basicConfig(level=logging.DEBUG if os.environ.get('FLASK_DEBUG') == '1' else logging.INFO)
@@ -123,6 +124,23 @@ def create_user(email, username, password, questionnaire=None):
     
     return data_manager.create_user(email, user_data)
 
+def _normalize_pdf_text(text):
+    """Light cleanup for text extracted from PDFs.
+
+    Joins hyphenated line breaks, drops U+FFFD replacement characters and
+    collapses runs of whitespace. It does not rewrite or summarise content.
+    """
+    if not text:
+        return ""
+    text = text.replace("�", "")
+    # "collec-\ntion" -> "collection"
+    text = re.sub(r"([A-Za-z])-\n([A-Za-z])", r"\1\2", text)
+    # hard line breaks inside a paragraph become one space
+    text = re.sub(r"[ \t]*\n[ \t]*", " ", text)
+    text = re.sub(r" {2,}", " ", text)
+    return text.strip()
+
+
 def extract_text_from_pdf_advanced(file_bytes):
     """
     高级PDF解析：尝试多种方法提取文本
@@ -169,7 +187,7 @@ def extract_text_from_pdf_advanced(file_bytes):
             
             if text_content.strip():
                 logger.info(f"PyPDF2成功提取文本，长度: {len(text_content)}")
-                return True, text_content
+                return True, _normalize_pdf_text(text_content)
         except Exception as e:
             logger.warning(f"PyPDF2解析失败: {e}")
         
@@ -202,7 +220,7 @@ def extract_text_from_pdf_advanced(file_bytes):
             
             if text_content.strip():
                 logger.info(f"pdfplumber成功提取文本，长度: {len(text_content)}")
-                return True, text_content
+                return True, _normalize_pdf_text(text_content)
         except ImportError:
             logger.warning("pdfplumber未安装")
         except Exception as e:
@@ -228,7 +246,7 @@ def extract_text_from_pdf_advanced(file_bytes):
             
             if text_content and text_content.strip():
                 logger.info(f"pdfminer成功提取文本，长度: {len(text_content)}")
-                return True, text_content
+                return True, _normalize_pdf_text(text_content)
         except ImportError:
             logger.warning("pdfminer未安装")
         except Exception as e:

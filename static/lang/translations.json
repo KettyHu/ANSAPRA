@@ -1,5 +1,15 @@
 {
   "en": {
+    "adaptive-highlights-title": "How ANSAPRA adapts",
+    "adaptive-highlights-sub": "Unlike tools that summarise a paper for you, ANSAPRA keeps the source text intact and adapts the reading order, per-unit mode and presentation.",
+    "highlight-1-title": "Split into locatable units",
+    "highlight-1-desc": "The paper is split into proposition units, each bound back to a span in the source text, so every judgement can be traced.",
+    "highlight-2-title": "A reading mode matched to your level",
+    "highlight-2-desc": "Ability estimate and unit difficulty decide whether each unit is skimmed, built up, read deeply, or checked with a quiz.",
+    "highlight-3-title": "Your profile updates as you answer",
+    "highlight-3-desc": "Answers and reading behaviour update five-dimension ability, concept mastery and unit difficulty, so it fits each reader over time.",
+    "highlight-4-title": "Traceable by design, no fabrication",
+    "highlight-4-desc": "The plan is produced by deterministic rules and a contextual bandit; no LLM rewrites the source, so it cannot invent sentences that are not in the paper.",
     "ANSAPRA": "ANSAPRA",
     "Adaptive Natural Science Academic Paper Reading Agent for High School Students": "Adaptive Natural Science Academic Paper Reading Agent for High School Students",
     "tagline": "Adaptive Natural Science Academic Paper Reading Agent for High School Students",
@@ -468,6 +478,16 @@
     "settings.updated": "User settings have been updated and saved"
   },
   "zh": {
+    "adaptive-highlights-title": "ANSAPRA 是怎样做到自适应的",
+    "adaptive-highlights-sub": "和“粘贴论文出摘要”的工具不同，ANSAPRA 不改写原文，而是调整阅读顺序、单元模式与呈现方式。",
+    "highlight-1-title": "拆成可定位的小单元",
+    "highlight-1-desc": "论文按命题切分成单元，每个单元都绑定回原文片段，后续判断都能溯源。",
+    "highlight-2-title": "按水平选择阅读方式",
+    "highlight-2-desc": "结合能力估计与单元难度，为每个单元决定速读、搭建、深读或检测的阅读模式。",
+    "highlight-3-title": "答题后更新能力画像",
+    "highlight-3-desc": "作答与阅读行为会更新五维能力、概念掌握度和单元难度，越用越贴合读者。",
+    "highlight-4-title": "规划可追溯，不编造",
+    "highlight-4-desc": "规划链路由确定性规则与上下文老虎机完成，不调用大模型改写原文，不会生成论文里不存在的句子。",
     "settings.updated": "用户设置已更新并保存",
     "ANSAPRA": "ANSAPRA",
     "Adaptive Natural Science Academic Paper Reading Agent for High School Students": "面向高中生的自适应自然科学学术论文阅读助手",
