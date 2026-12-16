@@ -2759,3 +2759,57 @@ body .page-content .adaptive-error { font-size: 12px !important; color: #a8452f 
         overflow: visible !important;
     }
 }
+
+/* Proportional reading scale carried over to the settings / questionnaire
+   forms and the interpretation upload + result view. Buttons, tabs and panel
+   chrome keep the interface scale. --reading-scale defaults to 1, so the
+   default layout is unchanged. */
+#settings-page .form-group label,
+#full-questionnaire-container .form-group label,
+#update-questionnaire-container .form-group label {
+    font-size: calc(12.5px * var(--reading-scale, 1));
+}
+
+#settings-page .radio-label > span,
+#settings-page .checkbox-label > span,
+#full-questionnaire-container .radio-label > span,
+#full-questionnaire-container .option-item > label > span,
+#update-questionnaire-container .radio-label > span,
+#update-questionnaire-container .option-item > label > span {
+    font-size: calc(13.5px * var(--reading-scale, 1));
+}
+
+#settings-page .account-actions h4 {
+    font-size: calc(16px * var(--reading-scale, 1));
+}
+#settings-page .account-actions p {
+    font-size: calc(13px * var(--reading-scale, 1));
+}
+
+#interpretation-page .upload-box h3 {
+    font-size: calc(19px * var(--reading-scale, 1));
+}
+#interpretation-page .upload-box > p {
+    font-size: calc(13px * var(--reading-scale, 1));
+}
+#interpretation-page .upload-box .file-info {
+    font-size: calc(12px * var(--reading-scale, 1));
+}
+#interpretation-page .text-input-section h3 {
+    font-size: calc(17px * var(--reading-scale, 1));
+}
+#interpretation-page .char-count {
+    font-size: calc(12px * var(--reading-scale, 1));
+}
+#interpretation-page #paper-text {
+    font-size: calc(15px * var(--reading-scale, 1));
+}
+#interpretation-page .results-header h3 {
+    font-size: calc(19px * var(--reading-scale, 1));
+}
+#interpretation-page .original-paper h4,
+#interpretation-page .interpretation-result h4,
+#interpretation-page .recommendations-section h4,
+#interpretation-page .mindmap-section h4 {
+    font-size: calc(15.5px * var(--reading-scale, 1));
+}

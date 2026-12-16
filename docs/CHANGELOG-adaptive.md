@@ -6,6 +6,43 @@ cycle. Everything below is implemented in `adaptive/` unless stated otherwise.
 
 ---
 
+## 2026-12-17 — patch 2.2.8: carry reading scale into settings, questionnaire and interpretation view
+
+### 1. Changes
+
+1. **Proportional scale extended to the settings / questionnaire controls.** Question
+   labels and radio/checkbox option labels in `#settings-page`, the full-questionnaire
+   modal and the update-questionnaire container now follow `--reading-scale`
+   (`calc(px * var(--reading-scale, 1))`), instead of staying at a fixed size when the
+   prose slider moves.
+2. **Interpretation upload and result view scale with the reading size.** The upload-box
+   title, format hint, selected-file info, text-area heading, character count, textarea,
+   result header and result section headings all scale by the same factor; buttons, tabs
+   and panel chrome keep the interface scale.
+3. Asset version bumped for `premium.css` (`?v=140`).
+
+### 2. Diagnosis of the persistent interpretation timeout
+
+- End-to-end chain reviewed: `/api/interpret` parses the file, guards empty/garbled
+  content, then calls `call_deepseek_api`. No silent pre-API hang was found in the route.
+- From this machine the DeepSeek endpoint is reachable (root GET returns 401 within
+  ~0.8s), but a minimal authenticated `chat/completions` call with the local
+  `DEEPSEEK_API_KEY` returns `401 authentication_error: api key ...6a41 is invalid`. An
+  invalid key is rejected before billing, which matches "no usage record in DeepSeek
+  dashboard".
+- Remaining causes are environment-side, not code-side: the production `.env` / env key
+  must be valid, and the Baota server must reach `api.deepseek.com:443`. Deploy the 2.2.7
+  `/api/debug/ai` read-only probe to separate "key missing/invalid" from "network blocked"
+  on the live server.
+
+### 3. Verified
+
+- `py_compile app.py` clean; `node --check` on `main.js` / `settings.js` clean.
+- `tools/selfcheck_adaptive.py`, `tools/e2e_adaptive_http.py`, `tools/ui_selfcheck.py`
+  all pass; UI panel renders with no overflow and no replacement characters.
+
+---
+
 ## 2026-12-17 — patch 2.2.7: guide headings stay dark; whole layout scales; AI error grading
 
 ### 1. Changes
