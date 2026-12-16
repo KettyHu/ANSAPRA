@@ -316,7 +316,7 @@ body .page-content p + p {
 body .content-section h3,
 body .page-content h3 {
     font-family: var(--serif);
-    font-size: 18.5px;
+    font-size: calc(18.5px * var(--reading-scale, 1));
     font-weight: 600;
     letter-spacing: 0.01em;
     color: var(--ink);
@@ -384,6 +384,15 @@ body .upload-box > p {
     font-size: 13px;
     letter-spacing: 0.02em;
     margin: 10px 0 22px;
+    text-align: center;
+}
+
+body .upload-box {
+    text-align: center;
+}
+
+body .upload-box .file-info {
+    text-align: center;
 }
 
 body .text-input-section h3 {
@@ -1158,10 +1167,10 @@ body #instructions-page .content-section h3 {
 body #instructions-page .content-section h4 {
     position: static;
     font-family: var(--sans);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--reading-scale, 1));
     font-weight: 600;
     letter-spacing: 0.12em;
-    color: var(--accent);
+    color: var(--ink);
     margin: 26px 0 8px;
     padding-left: 0;
 }
@@ -1180,7 +1189,7 @@ body #instructions-page .content-section li {
     position: relative;
     padding-left: 16px;
     margin: 7px 0;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--reading-scale, 1));
     line-height: 1.85;
     color: var(--ink-2);
 }
@@ -1419,7 +1428,7 @@ body #instructions-page .content-section li {
     padding: 11px 0 13px;
     margin: 0;
     border-top: 1px solid var(--line);
-    font-size: 13px;
+    font-size: calc(13px * var(--reading-scale, 1));
     line-height: 1.8;
     color: var(--ink-2);
 }
@@ -1439,7 +1448,7 @@ body #instructions-page .content-section li > strong {
     display: block;
     margin: 0 0 4px;
     font-family: var(--sans);
-    font-size: 11.5px;
+    font-size: calc(11.5px * var(--reading-scale, 1));
     font-weight: 600;
     letter-spacing: 0.08em;
     line-height: 1.6;
@@ -1454,7 +1463,7 @@ body #instructions-page .content-section li > strong > span {
 body #instructions-page .content-section li > span,
 body #instructions-page .content-section li > p {
     display: block;
-    font-size: 13px;
+    font-size: calc(13px * var(--reading-scale, 1));
     line-height: 1.85;
     color: var(--ink-2);
 }
@@ -2169,6 +2178,23 @@ body .paper-content :where(p, li, td, blockquote) {
     font-family: inherit !important;
 }
 
+/* prose follows the reading size / line / track / colour; headings and bold
+   labels keep a formal dark ink instead of the chosen reading colour */
+body #intro-page .page-content :where(p, blockquote),
+body #instructions-page .page-content :where(p, blockquote),
+body #instructions-page .content-section li > span {
+    font-size: var(--reading-size, 15.5px);
+    line-height: var(--reading-line, 2.05);
+    letter-spacing: var(--reading-track, normal);
+    color: var(--reading-ink, var(--ink-2, inherit));
+}
+
+body #instructions-page .content-section h3,
+body #instructions-page .content-section h4,
+body #instructions-page .content-section li > strong {
+    color: var(--ink);
+}
+
 body #interpretation-content {
     font-size: var(--reading-size, 15px) !important;
     line-height: var(--reading-line, 1.95) !important;
@@ -2322,6 +2348,11 @@ body #interpretation-content {
 }
 
 .adaptive-card.is-open { border-color: var(--accent, #0f4c43); }
+
+.adaptive-card.is-resume {
+    border-left: 3px solid var(--accent, #0f4c43);
+    box-shadow: 0 0 0 1px var(--accent, #0f4c43);
+}
 
 .adaptive-card-head {
     display: flex;
@@ -2612,8 +2643,119 @@ body .page-content .adaptive-error { font-size: 12px !important; color: #a8452f 
     margin: 4px 0 0;
 }
 
+/* highlight card header: icon + number on one baseline */
+.highlight-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.highlight-icon {
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: var(--paper-3);
+    color: var(--accent-2);
+}
+
+.highlight-icon svg {
+    width: 19px;
+    height: 19px;
+}
+
+/* plain-language methods note under the card grid */
+.adaptive-method-note {
+    margin: 16px 0 0;
+    max-width: 64ch;
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--ink-2);
+    border-left: 2px solid var(--line);
+    padding-left: 14px;
+}
+
+/* advantage strip */
+.advantage-list {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+.advantage-item {
+    display: flex;
+    gap: 12px;
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+}
+
+.advantage-icon {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: var(--paper-3);
+    color: var(--accent-2);
+}
+
+.advantage-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.advantage-item h5 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    color: var(--ink);
+}
+
+.advantage-item p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ink-2);
+}
+
 @media (max-width: 720px) {
     .adaptive-highlights .highlight-grid {
         grid-template-columns: 1fr;
+    }
+    .advantage-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Print / save-as-PDF: keep only the results section on paper. */
+@media print {
+    body { background: #fff !important; }
+    body * { visibility: hidden; }
+    #results-section, #results-section * { visibility: visible; }
+    #results-section {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        display: block !important;
+    }
+    #results-section .result-actions,
+    #results-section #adaptive-panel,
+    #results-section .chart-toolbar {
+        display: none !important;
+    }
+    .results-container,
+    .paper-content,
+    .interpretation-content {
+        overflow: visible !important;
     }
 }

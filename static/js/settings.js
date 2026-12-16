@@ -597,7 +597,6 @@ function loadVisualSettings() {
         slider.addEventListener('input', function() {
             valueDisplay.textContent = `${this.value}px`;
             updateFontPreview();
-            saveVisualSettings();
         });
     }
     
@@ -606,7 +605,6 @@ function loadVisualSettings() {
     if (lineHeightSelect) {
         lineHeightSelect.addEventListener('change', function() {
             updateFontPreview();
-            saveVisualSettings();
         });
     }
     
@@ -615,7 +613,6 @@ function loadVisualSettings() {
     if (letterSpacingSelect) {
         letterSpacingSelect.addEventListener('change', function() {
             updateFontPreview();
-            saveVisualSettings();
         });
     }
     
@@ -626,7 +623,6 @@ function loadVisualSettings() {
             if (this.checked) {
                 updateFontPreview();
                 updateFontInfo();
-                saveVisualSettings();
             }
         });
     });
@@ -639,7 +635,6 @@ function loadVisualSettings() {
         radio.addEventListener('change', function() {
             if (this.checked) {
                 updateFontPreview();
-                saveVisualSettings();
             }
         });
     });
@@ -650,7 +645,6 @@ function loadVisualSettings() {
         radio.addEventListener('change', function() {
             if (this.checked) {
                 applyTheme(this.value);
-                saveVisualSettings();
             }
         });
     });
@@ -724,8 +718,10 @@ function updateFontPreview() {
 
     // 同一套阅读参数同时写进 CSS 变量，介绍页与使用说明的正文也会跟着变
     const rootEl = document.documentElement;
+    const readingScale = (actualFontSize / 18).toFixed(3);
     rootEl.style.setProperty('--reading-font', chineseFont);
     rootEl.style.setProperty('--reading-size', `${actualFontSize}px`);
+    rootEl.style.setProperty('--reading-scale', readingScale);
     rootEl.style.setProperty('--reading-line', lineHeight);
     rootEl.style.setProperty('--reading-track', letterSpacing);
     rootEl.style.setProperty('--reading-ink', selectedColor);
@@ -1365,10 +1361,11 @@ async function saveSettings() {
         if (data.success) {
             const message = window.languageManager ? window.languageManager.translate('settings.updated') : '设置保存成功';
             showNotification(message, 'success');
-            
+
             // 保存到本地存储
             localStorage.setItem('userSettings', JSON.stringify(settings));
-            
+            localStorage.setItem('visualSettings', JSON.stringify(visualSettings));
+
             // 应用新设置
             applySettings(settings);
             
@@ -1380,6 +1377,7 @@ async function saveSettings() {
         } else {
             // 即使服务器保存失败，也保存到本地存储
             localStorage.setItem('userSettings', JSON.stringify(settings));
+            localStorage.setItem('visualSettings', JSON.stringify(visualSettings));
             showNotification('设置已保存到本地', 'info');
         }
     } catch (error) {

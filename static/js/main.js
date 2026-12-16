@@ -1193,16 +1193,16 @@ function handleFileSelect(e) {
     recordReadingHistory(file);
 }
 
-// 记录最近阅读记录
+// 记录最近阅读记录（本地缓存；完整解读记录以服务端解读历史为准）
 function recordReadingHistory(file) {
     // 只有当用户登录时才存储阅读历史
     if (AppState.user && !AppState.user.is_guest) {
         // 使用用户邮箱作为localStorage键的一部分
         const storageKey = `readingHistory_${AppState.user.email}`;
-        
+
         // 获取现有的阅读记录
         let readingHistory = JSON.parse(localStorage.getItem(storageKey) || '[]');
-        
+
         // 创建新的阅读记录
         const newRecord = {
             id: Date.now(),
@@ -1211,81 +1211,136 @@ function recordReadingHistory(file) {
             fileSize: (file.size / 1024 / 1024).toFixed(2),
             fileType: file.type
         };
-        
+
         // 添加到阅读记录的开头
         readingHistory.unshift(newRecord);
-        
+
         // 限制记录数量为10条
         readingHistory = readingHistory.slice(0, 10);
-        
+
         // 保存到localStorage
         localStorage.setItem(storageKey, JSON.stringify(readingHistory));
     }
 }
 
-// 清空最近阅读记录
-function clearReadingHistory() {
-    if (AppState.user && !AppState.user.is_guest) {
-        if (confirm('确定要清空所有阅读记录吗？')) {
-            // 使用用户邮箱作为localStorage键的一部分
-            const storageKey = `readingHistory_${AppState.user.email}`;
-            localStorage.removeItem(storageKey);
-            showNotification('阅读记录已清空', 'success');
-            // 重新加载页面或刷新设置部分
-            location.reload();
+// 从历史记录重新打开指定一篇解读（原文 + 解读 + 思维导图全部恢复）
+async function reopenInterpretation(itemId) {
+    if (!itemId) return;
+    try {
+        const resp = await fetch(`/api/get-interpretation/${encodeURIComponent(itemId)}`, {
+            credentials: 'include'
+        });
+        const data = await resp.json();
+        if (!data.success || !data.interpretation) {
+            showNotification(data.message || '该记录已无法打开', 'error');
+            return;
         }
+        const item = data.interpretation;
+        AppState.currentOriginalContent = item.original_content;
+        AppState.currentInterpretation = item.interpretation;
+        AppState.currentChartsData = item.charts_data;
+        AppState.currentPDFName = item.pdf_name;
+        AppState.currentPDFUrl = null;
+        displaySavedPageState();
+        showNotification('已恢复该论文的解读', 'success');
+    } catch (err) {
+        console.error('重新打开解读失败:', err);
+        showNotification('重新打开解读失败，请稍后重试', 'error');
     }
 }
 
-// 添加最近阅读记录到账户设置
-function addReadingHistoryToSettings() {
-    // 只有当用户登录时才加载阅读历史
-    if (AppState.user && !AppState.user.is_guest) {
-        // 使用用户邮箱作为localStorage键的一部分
-        const storageKey = `readingHistory_${AppState.user.email}`;
-        
-        const readingHistory = JSON.parse(localStorage.getItem(storageKey) || '[]');
-        
-        if (readingHistory.length > 0) {
-            const accountSettings = document.getElementById('account-settings');
-            if (accountSettings) {
-                const historyHTML = `
-                    <div class="reading-history-section" style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
-                        <h5><span data-i18n="recent-reading-history">最近阅读记录</span></h5>
-                        <div style="max-height: 200px; overflow-y: auto;">
-                            <table style="width: 100%; border-collapse: collapse;">
-                                <thead>
-                                    <tr style="border-bottom: 2px solid #ddd;">
-                                        <th style="padding: 8px; text-align: left;"><span data-i18n="paper-title">论文标题</span></th>
-                                        <th style="padding: 8px; text-align: left;"><span data-i18n="time">时间</span></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    ${readingHistory.map(item => `
-                                        <tr style="border-bottom: 1px solid #eee;">
-                                            <td style="padding: 8px;">${item.fileName}</td>
-                                            <td style="padding: 8px; font-size: 12px; color: #666;">
-                                                ${new Date(item.timestamp).toLocaleDateString()}
-                                            </td>
-                                        </tr>
-                                    `).join('')}
-                                </tbody>
-                            </table>
-                        </div>
-                        <button class="btn btn-small btn-secondary" onclick="clearReadingHistory()" style="margin-top: 10px;">
-                            <span data-i18n="clear-reading-history">清空阅读记录</span>
-                        </button>
-                    </div>
-                `;
-                
-                accountSettings.insertAdjacentHTML('beforeend', historyHTML);
-            }
-        }
+// 清空最近阅读记录（服务端解读历史 + 本地缓存）
+async function clearReadingHistory() {
+    if (!(AppState.user && !AppState.user.is_guest)) return;
+    if (!confirm('确定要清空所有阅读记录吗？')) return;
+    try {
+        await fetch('/api/clear-interpretation-history', {
+            method: 'POST',
+            credentials: 'include'
+        });
+    } catch (err) {
+        console.error('清空服务端历史失败:', err);
+    }
+    const storageKey = `readingHistory_${AppState.user.email}`;
+    localStorage.removeItem(storageKey);
+    showNotification('阅读记录已清空', 'success');
+    location.reload();
+}
+
+// 添加最近阅读记录到账户设置（服务端记录可点击恢复；空列表回退到本地缓存元信息）
+async function addReadingHistoryToSettings() {
+    const accountSettings = document.getElementById('account-settings');
+    if (!accountSettings) return;
+    accountSettings.querySelectorAll('.reading-history-section').forEach(n => n.remove());
+
+    let serverHistory = [];
+    try {
+        const resp = await fetch('/api/get-interpretation-history', { credentials: 'include' });
+        const data = await resp.json();
+        if (data.success && Array.isArray(data.history)) serverHistory = data.history;
+    } catch (err) {
+        console.warn('拉取解读历史失败', err);
+    }
+
+    let rowsHTML = '';
+    let clickable = false;
+
+    if (serverHistory.length > 0) {
+        clickable = true;
+        rowsHTML = serverHistory.map(item => {
+            const title = escapeHTML(item.pdf_name || 'Untitled paper');
+            const date = new Date(item.timestamp).toLocaleDateString();
+            const id = escapeHTML(String(item.id || ''));
+            return `
+                <tr class="history-row" data-id="${id}">
+                    <td style="padding: 8px;">${title}</td>
+                    <td style="padding: 8px; font-size: 12px; color: #666;">${date}</td>
+                </tr>`;
+        }).join('');
+    } else {
+        const localHistory = JSON.parse(localStorage.getItem(`readingHistory_${AppState.user?.email || ''}`) || '[]');
+        if (localHistory.length === 0) return;
+        rowsHTML = localHistory.map(item => `
+            <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 8px;">${escapeHTML(item.fileName)}</td>
+                <td style="padding: 8px; font-size: 12px; color: #666;">${new Date(item.timestamp).toLocaleDateString()}</td>
+            </tr>`).join('');
+    }
+
+    const historyHTML = `
+        <div class="reading-history-section" style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+            <h5><span data-i18n="recent-reading-history">最近阅读记录</span></h5>
+            <div style="max-height: 200px; overflow-y: auto;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid #ddd;">
+                            <th style="padding: 8px; text-align: left;"><span data-i18n="paper-title">论文标题</span></th>
+                            <th style="padding: 8px; text-align: left;"><span data-i18n="time">时间</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHTML}
+                    </tbody>
+                </table>
+            </div>
+            <button class="btn btn-small btn-secondary" onclick="clearReadingHistory()" style="margin-top: 10px;">
+                <span data-i18n="clear-reading-history">清空阅读记录</span>
+            </button>
+        </div>
+    `;
+
+    accountSettings.insertAdjacentHTML('beforeend', historyHTML);
+
+    if (clickable) {
+        accountSettings.querySelectorAll('tr.history-row').forEach(tr => {
+            tr.style.cursor = 'pointer';
+            tr.addEventListener('click', () => reopenInterpretation(tr.dataset.id));
+        });
     }
 }
 
-// 在加载用户设置时调用
-addReadingHistoryToSettings();
+// 登录后延迟刷新一次阅读记录（此时账户信息与 DOM 已就绪）
+setTimeout(() => { addReadingHistoryToSettings(); }, 1200);
 
 function updateCharCount() {
     const count = DOM.paperText.value.length;
@@ -3436,6 +3491,13 @@ function downloadResult() {
     URL.revokeObjectURL(url);
 }
 
+// 打印解读结果（浏览器"另存为 PDF"）
+function printInterpretation() {
+    const section = document.getElementById('results-section');
+    if (!section) { return; }
+    window.print();
+}
+
 // 保存到历史
 async function saveToHistory() {
     const content = DOM.interpretationContent.textContent;
@@ -3692,6 +3754,8 @@ function applySettings(settings) {
         }
         if (font_size) {
             rootEl.style.setProperty('--reading-size', `${font_size}px`);
+            const base = parseFloat(font_size) || 18;
+            rootEl.style.setProperty('--reading-scale', (base / 18).toFixed(3));
         }
         if (line_height) {
             rootEl.style.setProperty('--reading-line', line_height);
@@ -4278,10 +4342,8 @@ async function generatePaperCharts(originalContent, interpretation) {
                                         `;
                                         toolbar.innerHTML = `
                                             <div style="display: flex; gap: 5px;">
-                                                <button class="chart-zoom-in" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;">
-                                                    </button>
-                                                <button class="chart-zoom-out" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;">
-                                                    </button>
+                                                <button class="chart-zoom-in" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" title="放大">+</button>
+                                                <button class="chart-zoom-out" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" title="缩小">−</button>
                                                 <span class="zoom-level" style="font-size: 12px;">100%</span>
                                             </div>
                                             <button class="chart-download" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;">
@@ -4297,6 +4359,7 @@ async function generatePaperCharts(originalContent, interpretation) {
                                             transform-origin: top left;
                                             transition: transform 0.3s ease;
                                             transform: scale(1);
+                                            min-width: max-content;
                                         `;
                                         
                                         // 创建mermaid容器
@@ -4355,29 +4418,7 @@ async function generatePaperCharts(originalContent, interpretation) {
                                         initMermaid();
                                         
                                         // 添加缩放功能
-                                        let zoomLevel = 1;
-                                        const zoomInBtn = toolbar.querySelector('.chart-zoom-in');
-                                        const zoomOutBtn = toolbar.querySelector('.chart-zoom-out');
-                                        const zoomLevelDisplay = toolbar.querySelector('.zoom-level');
-                                        
-                                        zoomInBtn.addEventListener('click', function() {
-                                            if (zoomLevel < 2) {
-                                                zoomLevel += 0.1;
-                                                updateZoom();
-                                            }
-                                        });
-                                        
-                                        zoomOutBtn.addEventListener('click', function() {
-                                            if (zoomLevel > 0.5) {
-                                                zoomLevel -= 0.1;
-                                                updateZoom();
-                                            }
-                                        });
-                                        
-                                        function updateZoom() {
-                                            zoomContainer.style.transform = `scale(${zoomLevel})`;
-                                            zoomLevelDisplay.textContent = `${Math.round(zoomLevel * 100)}%`;
-                                        }
+                                        attachMermaidZoom(toolbar, zoomContainer);
                                         
                                         // 添加下载功能
                                         const downloadBtn = toolbar.querySelector('.chart-download');
@@ -4460,6 +4501,24 @@ async function generatePaperCharts(originalContent, interpretation) {
 
 
 // 下载图表函数
+// Shared zoom wiring for mermaid chart toolbars (0.5x–2x).
+function attachMermaidZoom(toolbar, zoomContainer) {
+    let zoomLevel = 1;
+    const zoomInBtn = toolbar.querySelector('.chart-zoom-in');
+    const zoomOutBtn = toolbar.querySelector('.chart-zoom-out');
+    const zoomLevelDisplay = toolbar.querySelector('.zoom-level');
+    function updateZoom() {
+        zoomContainer.style.transform = `scale(${zoomLevel})`;
+        if (zoomLevelDisplay) zoomLevelDisplay.textContent = `${Math.round(zoomLevel * 100)}%`;
+    }
+    if (zoomInBtn) zoomInBtn.addEventListener('click', function () {
+        if (zoomLevel < 2) { zoomLevel += 0.1; updateZoom(); }
+    });
+    if (zoomOutBtn) zoomOutBtn.addEventListener('click', function () {
+        if (zoomLevel > 0.5) { zoomLevel -= 0.1; updateZoom(); }
+    });
+}
+
 function downloadChart(container, chartType) {
     const chartName = {
         'A': '论文结构思维导图',
@@ -5969,6 +6028,12 @@ function renderPDFViewer(pdfUrl, showLoading = true, containerElement = null) {
     loadingTask.promise.then(function(pdf) {
         console.log('PDF加载成功');
         pdfDoc = pdf;
+        // Restore the last viewed page persisted for this session.
+        let savedPage = 1;
+        try {
+            savedPage = parseInt(localStorage.getItem('pdfLastPage') || '1', 10) || 1;
+        } catch (e) { savedPage = 1; }
+        pageNum = Math.max(1, Math.min(savedPage, pdfDoc.numPages));
         document.getElementById('pdf-page-info').textContent = `${pageNum} / ${pdfDoc.numPages}`;
         
         // 渲染第一页
@@ -6040,7 +6105,10 @@ function renderPDFViewer(pdfUrl, showLoading = true, containerElement = null) {
                     renderPage(pageNumPending);
                     pageNumPending = null;
                 }
-                
+
+                // Persist the last viewed page for reload resume.
+                try { localStorage.setItem('pdfLastPage', String(num)); } catch (e) {}
+
                 // 更新页面信息
                 if (pdfDoc) {
                     document.getElementById('pdf-page-info').textContent = `${num} / ${pdfDoc.numPages}`;
@@ -6815,17 +6883,26 @@ async function generatePaperChartsForFullScreen(originalContent, interpretation)
                                         `;
                                         toolbar.innerHTML = `
                                             <div style="display: flex; gap: 5px;">
-                                                <button class="chart-zoom-in" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;">
-                                                    </button>
-                                                <button class="chart-zoom-out" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;">
-                                                    </button>
+                                                <button class="chart-zoom-in" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" title="放大">+</button>
+                                                <button class="chart-zoom-out" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" title="缩小">−</button>
+                                                <span class="zoom-level" style="font-size: 12px;">100%</span>
                                             </div>
                                             <div style="font-size: 12px; color: #666;">
                                                 图表类型: ${chartType === 'A' ? '思维导图' : chartType === 'B' ? '流程图' : '统计图'}
                                             </div>
                                         `;
                                         chartContainer.appendChild(toolbar);
-                                        
+
+                                        // 创建缩放容器
+                                        const zoomContainer = document.createElement('div');
+                                        zoomContainer.className = 'zoom-container';
+                                        zoomContainer.style.cssText = `
+                                            transform-origin: top left;
+                                            transition: transform 0.3s ease;
+                                            transform: scale(1);
+                                            min-width: max-content;
+                                        `;
+
                                         // 创建mermaid图表容器
                                         const mermaidContainer = document.createElement('div');
                                         mermaidContainer.className = 'mermaid';
@@ -6833,14 +6910,19 @@ async function generatePaperChartsForFullScreen(originalContent, interpretation)
                                             font-size: 14px;
                                             line-height: 1.5;
                                             overflow-x: auto;
+                                            padding: 20px;
+                                            background: white;
+                                            border-radius: 5px;
                                         `;
                                         mermaidContainer.textContent = mermaidCode;
-                                        chartContainer.appendChild(mermaidContainer);
-                                        
+                                        zoomContainer.appendChild(mermaidContainer);
+                                        chartContainer.appendChild(zoomContainer);
+
                                         // 初始化mermaid
                                         if (window.mermaid) {
                                             window.mermaid.init(undefined, mermaidContainer);
                                         }
+                                        attachMermaidZoom(toolbar, zoomContainer);
                                     } catch (mermaidError) {
                                         console.error('Mermaid渲染错误:', mermaidError);
                                         chartContainer.innerHTML = `<p style="color: #dc3545;">图表渲染失败: ${mermaidError.message}</p>`;

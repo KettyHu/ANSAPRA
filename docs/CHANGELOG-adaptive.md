@@ -6,6 +6,512 @@ cycle. Everything below is implemented in `adaptive/` unless stated otherwise.
 
 ---
 
+## 2026-12-17 — patch 2.2.7: guide headings stay dark; whole layout scales; AI error grading
+
+### 1. Changes
+
+1. **Guide headings and labels keep formal dark ink; only prose follows the reading colour.**
+   On the intro / user-guide pages, `h3` / `h4` titles and the bold `<strong>` labels in
+   list items now always render in `--ink`; the previously broad prose colour rule was
+   narrowed to plain paragraphs, quotes and the list description `<span>`, so headings and
+   labels no longer turn into the chosen reading colour.
+2. **Font slider scales the whole reading layout proportionally.** A new root variable
+   `--reading-scale` (= chosen size / 18px default) drives guide headings, sub-headings,
+   list items, labels and descriptions through `calc(px * var(--reading-scale, 1))`, so
+   enlarging the prose enlarges headings and labels by the same ratio instead of enlarging
+   only the body text.
+3. **AI call timeout split and errors graded.** The DeepSeek request now uses
+   `(connect=10s, read=170s)`, slightly below the browser's 180s abort, so the server fails
+   fast with a clear message instead of hanging after the client gives up. The error classifier
+   now distinguishes TLS handshake failure, proxy error, connection / DNS unreachable,
+   401 invalid/expired key, 403 no permission, 429 rate limit and 5xx upstream fault, instead
+   of a generic "AI processing failed".
+4. **Read-only AI diagnostics endpoint.** `GET /api/debug/ai` (registered account only)
+   reports whether a key is configured, its masked prefix/suffix and length, plus an
+   unbillable upstream reachability probe to `api.deepseek.com` with latency and an error
+   class. It never returns the plaintext key.
+5. Cache-busting versions bumped for `premium.css`, `main.js`, `settings.js`.
+
+### 2. Concepts and algorithms touched
+
+- Presentation/settings pass plus backend error handling. No IRT / Elo / BKT / theta / bandit
+  constant changed; engine version stays `2.0.0`, units algorithm version stays `units-1.2`.
+
+### 3. Verified
+
+- `tools/selfcheck_adaptive.py` offline: all adaptive checks pass.
+- `tools/e2e_adaptive_http.py`: health, guest login, prepare, unit detail, replan, quiz,
+  answer, feedback, profile all OK.
+- `tools/ui_selfcheck.py`: panel / TOC render, reading font / size / colour reach prose,
+  chrome stays sans, no overflow, no replacement chars, all green.
+- `py_compile app.py` clean; `node --check` on `main.js` and `settings.js` clean;
+  `/api/debug/ai` returns 401 for guests.
+
+### 4. Still environment-side (code cannot fix)
+
+- If DeepSeek shows no usage record, the request was never billed/authorized: verify the
+  production `.env` / environment `DEEPSEEK_API_KEY` is valid and not expired, and that the
+  Baota server can reach `api.deepseek.com:443` (DNS / outbound firewall). Use
+  `/api/debug/ai` on the deployed site to separate "key missing/invalid" from "network blocked".
+
+---
+
+## 2026-12-16 — patch 2.2.6: visual settings decoupled from save; colour/size reach prose
+
+### 1. Changes
+
+1. **Visual controls no longer auto-save on every click.** Sliders, selects and
+   colour/theme radios now update the live preview and the reading CSS variables
+   immediately, but persistence happens only when the bottom **保存设置**
+   button is pressed. The per-change "设置已保存" toast is removed, so the
+   explicit Save button is the single commit action (Reset still saves its own
+   reset action).
+2. **Save button writes the visual cache.** On save, the collected visual
+   preferences are now also written to `localStorage.visualSettings`, so a
+   reload restores the same choice instead of a stale cached snapshot.
+3. **Colour reaches intro/guide prose.** The reading colour variable
+   (`--reading-ink`) previously fed only the interpretation body; intro and
+   user-guide plain paragraphs/lists/quotes now consume it alongside the
+   existing size/line/track variables.
+4. Cache-busting versions bumped for `premium.css` and `settings.js`.
+
+### 2. Concepts and algorithms touched
+
+- Presentation/settings pass only. No adaptive estimation or recommendation
+  logic changed (2PL IRT, Elo, BKT, ZPD rule band, LinUCB untouched);
+  `ALGO_VERSION` unchanged, cached learner state stays valid.
+- Design: live preview (uncommitted, local-only) is separated from persistence
+  (server + local cache), matching the explicit Save/Reset affordance.
+
+### 3. Files changed
+
+- `static/js/settings.js` — control handlers call preview only; removed
+  `saveVisualSettings()` auto-call from six visual handlers; Save branch
+  writes `visualSettings` cache.
+- `static/css/premium.css` — intro/guide prose also reads `--reading-ink`.
+- `templates/index.html` — asset version query strings bumped.
+
+### 4. Verification
+
+- `tools/selfcheck_adaptive.py` — PASS.
+- `tools/e2e_adaptive_http.py` — HTTP layer OK.
+- `tools/ui_selfcheck.py` — ALL GREEN: reading font/size/colour applied, panel
+  chrome sans, no horizontal overflow, no U+FFFD.
+- `node --check` clean on `settings.js` and `main.js`; Python compile clean.
+
+### 5. Known issues and next steps
+
+- The settings panel itself is interface chrome and intentionally does not
+  take the reading font/colour; only the live preview box, interpretation body
+  and intro/guide prose respond. If a specific visible area still looks
+  unchanged after upload, capture that page for a targeted rule.
+- Still pending: server-side styled PDF export, link/URL paste reading,
+  original-PDF reader scroll memory, Phase B inflation, manual difficulty
+  calibration, semantic distractors, standalone profile dashboard.
+
+---
+
+## 2026-12-16 — patch 2.2.5: history reopen, session restore, alignment and reading-size fixes
+
+### 1. Changes
+
+1. **Upload-box alignment.** The uploaded-file info line (green "已选择: …")
+   now inherits the center alignment of the heading, description and button
+   inside the upload box, so the whole drop-in block reads as one centered
+   unit instead of a left-aligned trailing line.
+2. **Reading-size slider reaches plain prose.** The `--reading-size`,
+   `--reading-line` and `--reading-track` CSS variables already fed the
+   interpretation body; they now also scale plain paragraphs, list items and
+   quotes on the intro and user-guide pages. Headings, cards and panels keep
+   the interface scale, so only long-form prose responds to the slider.
+3. **Reopen any saved interpretation from history.** The settings history list
+   is now backed by the server interpretation history. Each row is clickable;
+   opening one reloads that paper's original text, interpretation and saved
+   charts/mind-map into the results view through the same restore renderer.
+   The clear button also wipes the server-side history in addition to the
+   local cache.
+4. **Session restore verified.** On the next login/visit the existing chain
+   (`loadPageState` → `/api/get-latest-interpretation` → `displaySavedPageState`)
+   restores the last interpretation view; no new restore logic was required.
+
+### 2. Concepts and algorithms touched
+
+- Presentation/state-persistence pass only. The estimation and recommendation
+  chain (2PL IRT, Elo, BKT, ZPD rule band, LinUCB) is unchanged; no engine
+  constant or `ALGO_VERSION` changes, so cached learner state stays valid.
+- Reuse design: reopening a history record populates `AppState` globals and
+  calls the same `displaySavedPageState()` renderer used for boot restore, so
+  original text, interpretation and mind-map follow one code path.
+
+### 3. Files changed
+
+- `app.py` — added `GET /api/get-interpretation/<item_id>` and
+  `POST /api/clear-interpretation-history`; both enforce the logged-in guard.
+- `data_manager.py` — added `get_interpretation_by_id(email, item_id)` and
+  `clear_interpretation_history(email)` helpers.
+- `static/js/main.js` — history panel renders server records with click-to-open
+  rows; added `reopenInterpretation(itemId)`; `clearReadingHistory` calls the
+  new clear endpoint; panel refreshes after login.
+- `static/css/premium.css` — upload-box text centered; intro/guide prose
+  consumes the reading size/line/track variables.
+- `templates/index.html` — cache-busting versions bumped (`premium.css` v137,
+  `main.js` v138).
+
+### 4. Verification
+
+- `tools/selfcheck_adaptive.py` — all offline adaptive checks PASS.
+- `tools/e2e_adaptive_http.py` — HTTP layer OK (health, prepare, unit, quiz,
+  answer, feedback, profile, replan).
+- `tools/ui_selfcheck.py` — ALL GREEN: reading font/size/colour applied,
+  panel chrome stays sans, no horizontal overflow, no U+FFFD, modes render.
+- New endpoints return 401 without a session (auth guard works); no traceback
+  in the server error log. `python -m py_compile` clean; `node --check` on
+  `main.js` clean.
+
+### 5. Known issues and next steps
+
+- Still pending: server-side styled PDF export, paper link/URL paste reading,
+  original-PDF reader scroll-position memory, Phase B mode-aware text
+  inflation, manual difficulty calibration, semantic distractor generation,
+  standalone reader-profile dashboard.
+- Online deployment: re-upload the changed frontend and backend files below;
+  the new endpoints require a Flask process restart to register.
+
+---
+
+## 2026-12-15 — patch 2.2.4: intro-page cleanup, plain-language algorithm note, inline icons
+
+### 1. Changes
+
+1. **Removed the micrograph figure.** The `Penium margaritaceum` cell-wall
+   figure (Fig. 01) and its caption are no longer referenced from the intro
+   page. The natural-science section keeps its two paragraphs only.
+2. **Inline SVG icons on the four highlight cards.** Each card header now pairs
+   a stroke-style line icon with the existing `01–04` number; no AI-generated
+   or raster image was added.
+3. **Algorithm explanation on the intro page.** A methods note states, in
+   plain language, what the backend does: IRT + Elo estimate ability and unit
+   difficulty, Bayesian Knowledge Tracing tracks concept mastery, the
+   zone-of-proximal-development rule sets the first mode, and a LinUCB
+   contextual bandit refines choices once enough data accumulate. A four-item
+   advantage strip summarises the reader-facing benefits: source traceability,
+   calibration over time, reproducible plans, and no fabricated content.
+4. i18n keys added for the note and the four advantage items in both `en` and
+   `zh`; CSS and JS cache-busting query strings bumped.
+
+### 2. Concepts and algorithms touched
+
+- This is a presentation/copy pass only. The estimation and recommendation
+  chain (2PL IRT, Elo, BKT, ZPD rule band, LinUCB) is unchanged; no engine
+  constant or `ALGO_VERSION` changes, so cached learner state stays valid.
+- The visitor-facing wording deliberately avoids jargon in the titles and
+  keeps the method names only in the explanatory note.
+
+### 3. Files changed
+
+- `templates/index.html` — figure block removed; card headers carry icons;
+  methods note and advantage list added; asset version query strings bumped.
+- `static/css/premium.css` — icon/badge sizing, methods-note left border,
+  two-column advantage grid with single-column mobile fallback.
+- `static/lang/translations.json` — new `adaptive-method-note` and `adv-1…4`
+  keys for both locales.
+- `static/js/language.js` — translations cache-bust version bumped.
+
+### 4. Verification
+
+- `tools/selfcheck_adaptive.py` (offline) — all checks passed, including the
+  replan and reapply-prior regressions.
+- `tools/e2e_adaptive_http.py` (HTTP against local :5055) — all checks OK.
+- `tools/ui_selfcheck.py` (headless Chrome panel probe) — ALL GREEN: reading
+  font/size/ink applied, chrome stays sans, no horizontal overflow, no
+  U+FFFD replacement characters, sane panel width.
+- Headless intro probe at 1200 px: no horizontal overflow, zero replacement
+  chars, 4 highlight icons, 4 advantage items, zero `.figure-paper` references;
+  two-column card and advantage grids are symmetric (equal widths, equal left
+  edges). At 390 px: no horizontal overflow, zero replacement chars.
+
+### 5. Known issues carried over
+
+- The now-unused `.figure-paper` CSS rules remain in `premium.css` as dead
+  rules; the `static/img/fig-penium-cellwall.jpg` asset stays on disk but is
+  unreferenced. Both can be pruned in a later cleanup pass.
+- Pre-existing missing `zh` keys for older technical-description entries are
+  unrelated and untouched.
+- Earlier backlog unchanged: reader-profile dashboard, URL/link paste
+  reading, server-side typeset PDF, Phase B mode-based rewriting, manual
+  difficulty calibration, semantic distractors.
+
+---
+
+## 2026-12-15 — patch 2.2.3: explicit upstream API error triage
+
+### 1. Changes
+
+1. **Status-aware AI error messages.** A shared `_describe_ai_error(exc)`
+   helper translates upstream `requests` failures into reader-readable Chinese.
+   The interpretation and chart call sites now use it instead of a generic
+   "API call failed" string. Mapped cases: 401 (invalid/expired key), 403
+   (no model access), 429 (rate limited), 5xx (upstream fault), read timeout,
+   and connection refused. The generic fallback is preserved for anything
+   unmatched.
+2. No change to the request payload, endpoint, model, timeouts or the adaptive
+   engine. This is a diagnostics-only improvement: previously an invalid key
+   surfaced as a generic "processing request failed", which made 401 look like a
+   network/timeout problem.
+
+### 2. Concepts and algorithms touched
+
+- Error triage, not estimation: the helper reads `e.response.status_code`
+  (available on `requests` HTTP errors) and reports the upstream class directly.
+  It does not retry, does not resend, and does not touch IRT / Elo / BKT /
+  bandit state.
+
+### 3. Files changed
+
+- `app.py` — `_describe_ai_error` helper; interpret and chart RequestException
+  handlers route through it.
+
+### 4. Verification
+
+- `python -m py_compile app.py` — OK.
+- Helper mapping verified against synthetic exceptions for 401, 403, 429, 502
+  and a connection-refused error; each returns the expected Chinese message.
+- `tools/selfcheck_adaptive.py` (offline) — all checks passed.
+
+### 5. Known issues carried over
+
+- Production root cause for the reported failure is outside the code: the key
+  configured on the server was rejected by the upstream as invalid (401). A
+  valid `DEEPSEEK_API_KEY` must be set in the server `.env` / environment and
+  the app restarted; no code path supplies a secret.
+- Remaining backlog unchanged: profile dashboard, URL paste reading, server-side
+  typeset PDF, Phase B mode-aware rewriting, human-rated difficulty validation.
+
+---
+
+## 2026-12-15 — patch 2.2.2: refresh existing learners from the updated questionnaire
+
+### 1. Changes
+
+1. **Questionnaire prior backfill for existing learners.** A new engine method
+   `reapply_prior(raw_key, questionnaire)` re-weights a stored learner's θ
+   toward the refreshed intake prior. Previously the questionnaire prior was only
+   applied when a learner state was first created; updating the questionnaire
+   later left the stored θ untouched.
+2. **Route wiring.** `/api/user/update-questionnaire` now calls
+   `reapply_prior` after persisting the questionnaire. The call is wrapped in a
+   defensive try/except: if the adaptive engine is unavailable, the questionnaire
+   still saves and the failure is logged rather than aborting the request.
+3. **Regression case.** `tools/selfcheck_adaptive.py` gains
+   `check_reapply_prior`: it seeds a state with events, Elo and mastery, applies
+   a different prior, and asserts those side-car fields survive and θ equals the
+   exact 50/50 blend of the old estimate and the new prior.
+
+### 2. Concepts and algorithms touched
+
+- **Prior refresh under a Bayesian prior/posterior split.** The questionnaire is
+  a prior; observed behaviour afterwards forms the posterior. A later questionnaire
+  update must not erase that evidence, so the stored θ is shrunk halfway toward
+  the new prior (`0.5·θ_old + 0.5·prior_new`) rather than replaced. Events, Elo
+  item difficulties, BKT mastery, bandit state, quiz counters and the progress
+  map are all preserved untouched.
+- No change to the 2PL IRT probability, Elo calibration, BKT transition, ZPD
+  rule band or LinUCB. Unit segmentation is unchanged, so `units-1.2` cache
+  validity is preserved. The 50/50 blend weight is a conservative default; it can
+  be tuned later once real reading data is available.
+
+### 3. Files changed
+
+- `adaptive/engine.py` — `AdaptiveEngine.reapply_prior`.
+- `app.py` — `/api/user/update-questionnaire` calls the engine after saving.
+- `tools/selfcheck_adaptive.py` — offline regression case for the prior refresh.
+
+### 4. Verification
+
+- `python -m py_compile adaptive/engine.py app.py` — OK.
+- `tools/selfcheck_adaptive.py` (offline) — all checks passed, including the new
+  `reapply prior: theta re-weighted, events/elo/mastery preserved` case.
+- `tools/e2e_adaptive_http.py` (HTTP, port 5055) — health, guest, prepare,
+  plan/unit match, replan, quiz, answer, feedback, profile all OK.
+- `tools/ui_selfcheck.py` (headless Chrome) — ALL GREEN: panel/TOC render, units
+  expand, reading font/size/colour applied, panel chrome sans, no horizontal
+  overflow, no U+FFFD replacement chars, panel width sane, BUILD terms-first,
+  SKIM reveal present.
+
+### 5. Known issues carried over (not changed this cycle)
+
+- **Independent reader-profile dashboard:** `/api/v2/profile` already returns the
+  progress map and per-state summary, but the frontend never renders it as a
+  standalone view.
+- **URL / link paste reading:** the backend has no URL-fetch route; adding one
+  needs a fetch guard (timeout, size cap), paywall / anti-scrape fallback and a
+  copyright notice before it can ship.
+- **Server-side typeset PDF export:** only browser print-to-PDF exists; a
+  server-rendered reportlab/WeasyPrint PDF needs an embedded CJK font and a
+  heavier dependency set.
+- **Mode-aware text rewriting (Phase B):** rewriting the same unit at different
+  depths would call an LLM and needs source-citation validation; the engine is
+  deliberately LLM-free and deterministic, so this awaits an explicit decision.
+- **Human-rated difficulty validation:** calibration still has no labelled
+  difficulty dataset to validate against.
+
+---
+
+## 2026-12-15 — patch 2.2.1: ranked CLOZE distractors, PDF last-page memory
+
+### 1. Changes
+
+1. **CLOZE distractors ranked instead of taken in document order.** Candidate
+   wrong options are now collected from every other unit and scored
+   deterministically: prefer the same PMER unit type first, then the closest
+   item difficulty `b`, then longer terms as a tiebreak. The previous code
+   picked whatever terms appeared first in unit order, so a TERM gap could
+   receive distractors drawn from an unrelated METHOD unit. The answer key,
+   option count (three distractors when available) and shuffle seed are
+   unchanged.
+2. **PDF viewer remembers the last viewed page.** The page number shown by
+   PDF.js is persisted to `localStorage` after each render; when the document
+   reloads the saved page is restored and clamped to the valid range. Only the
+   page number is stored; no document copy is cached client-side.
+3. **Cache busting.** `main.js` → `?v=137`.
+
+### 2. Concepts and algorithms touched
+
+- Item-writing / distractor quality: a plausible distractor shares the unit's
+  semantic register and difficulty band. Same-type matching is a proxy for
+  register; closeness to `b` keeps wrong options out of reach of readers who
+  should already know the correct term. This is a selection heuristic on top of
+  the existing item, not a change to the IRT 2PL probability, Elo calibration,
+  BKT mastery, ZPD band or LinUCB.
+- No ability estimate, mastery value or item `b` is modified. Unit segmentation
+  is unchanged, so `units-1.2` cache validity is preserved.
+- Last-page memory is pure UI bookkeeping in the same class as the 2.2.0
+  reading-progress checkpoint; it does not feed the policy or re-plan.
+
+### 3. Files changed
+
+- `adaptive/engine.py` — `_build_item`: ranked distractor candidate list.
+- `static/js/main.js` — PDF.js closure: restore saved page on load, persist
+  current page after render.
+- `templates/index.html` — `main.js` version bump to `?v=137`.
+
+### 4. Verification
+
+- `python -m py_compile adaptive/engine.py` — OK.
+- `node --check static/js/main.js` — OK.
+- `tools/selfcheck_adaptive.py` (offline) — all checks passed (unitise, model,
+  policy, bandit, replan, engine persistence).
+- `tools/e2e_adaptive_http.py` (HTTP, port 5055) — health, guest, prepare,
+  plan/unit match, replan, quiz, answer, feedback, profile all OK.
+- `tools/ui_selfcheck.py` (headless Chrome) — ALL GREEN: panel/TOC render, units
+  expand, reading font/size/colour applied, panel chrome sans, no horizontal
+  overflow, no U+FFFD replacement chars, panel width sane, BUILD terms-first,
+  SKIM reveal present.
+
+### 5. Known issues carried over (not changed this cycle)
+
+- **Questionnaire backfill for existing learners:** updating the intake
+  questionnaire still does not re-weight an existing learner's stored θ; the
+  prior only applies to a fresh state. Re-prior must preserve observed events,
+  Elo and mastery, and needs a deliberate blending rule, so it is left for a
+  dedicated change rather than folded into a patch.
+- **Independent reader-profile dashboard:** `/api/v2/profile` already returns the
+  progress map and per-state summary, but the frontend never renders it as a
+  standalone view.
+- **URL / link paste reading:** the backend has no URL-fetch route; adding one
+  needs a fetch guard (timeout, size cap), paywall / anti-scrape fallback and a
+  copyright notice before it can ship.
+- **Server-side typeset PDF export:** only browser print-to-PDF exists; a
+  server-rendered reportlab/WeasyPrint PDF needs an embedded CJK font and a
+  heavier dependency set.
+- **Mode-aware text rewriting (Phase B):** rewriting the same unit at different
+  depths would call an LLM and needs source-citation validation; the engine is
+  deliberately LLM-free and deterministic, so this awaits an explicit decision.
+- **Human-rated difficulty validation:** calibration still has no labelled
+  difficulty dataset to validate against.
+
+---
+
+## 2026-12-15 — patch 2.2.0: chart zoom fix, print/PDF export, reading-progress resume
+
+### 1. Changes
+
+1. **Mind-map / chart zoom fixed on both render paths.** A shared
+   `attachMermaidZoom(toolbar, zoomContainer)` controller replaces the inline
+   handler in the first mermaid render path; the second render path previously
+   rendered empty zoom buttons with no listeners and now gets the same wrapper,
+   level label and wired buttons. Zoom range stays 0.5x–2.0x; the zoom wrapper
+   uses `min-width: max-content` so a scaled-up chart does not get clipped by
+   its scroll container. Buttons carry + / − labels and hover titles.
+2. **Interpretation export via print-to-PDF.** A "Print / PDF" button sits next
+   to the existing download button. `printInterpretation()` calls
+   `window.print()`; a `@media print` stylesheet hides navigation, action bars,
+   the adaptive panel and chart toolbars, keeps only the results section on a
+   white page, and relaxes inner overflow. The existing plain-text download is
+   untouched. No server-side PDF library is introduced.
+3. **Reading-progress checkpoint and resume.** On every feedback event the
+   engine records `progress[paper_id] = {last_unit, updated}` in the learner
+   state. The plan response now carries a `resume` pointer; when the panel
+   renders it highlights the last read unit (accent border ring) and smooth-
+   scrolls to it. `/api/v2/profile` also exposes the whole progress map.
+4. **Cache busting.** `premium.css` → `?v=135`, `main.js` → `?v=136`,
+   `adaptive.js` → `?v=135`, `translations.json` fetch → `?v=136`; new
+   `print-pdf` i18n key added for en/zh.
+
+### 2. Concepts and algorithms touched
+
+- No learner-model change: IRT 2PL, Elo, BKT, ZPD rule band and LinUCB are
+  untouched. The progress entry is session bookkeeping attached to the existing
+  per-user state; it does not alter ability estimation or item calibration.
+- Resume is a pure checkpoint: the last visited unit id and a timestamp are
+  stored, returned with the plan, and used only for scroll/highlight. It never
+  re-ranks or re-plans by itself; the plan itself still comes from `_plan`.
+- Print export relies on the browser's native print pipeline, keeping Chinese
+  text and layout stable without embedding a CJK font server-side.
+
+### 3. Files
+
+- `adaptive/engine.py` — progress recorded in `feedback`; `resume` added to
+  `_assemble`; `progress` map added to `profile`.
+- `static/js/main.js` — `attachMermaidZoom` helper; both mermaid paths use it;
+  `printInterpretation()` added.
+- `static/js/adaptive.js` — resume card highlight + scroll after render.
+- `static/css/premium.css` — `@media print` block; `.adaptive-card.is-resume`
+  accent ring.
+- `templates/index.html` — print button; asset version bumps.
+- `static/lang/translations.json` — `print-pdf` en/zh strings.
+- `static/js/language.js` — translations cache query bumped.
+- `docs/CHANGELOG-adaptive.md` — this entry.
+
+### 4. Verification
+
+- `py_compile app.py adaptive/engine.py adaptive/api.py`: OK.
+- Resume probe: after `prepare` + `feedback`, `replan` returns
+  `resume.last_unit` matching the fed-back unit; `profile.progress` contains
+  the paper id.
+- `tools/selfcheck_adaptive.py`: all checks passed.
+- `tools/e2e_adaptive_http.py`: HTTP layer OK.
+- `tools/ui_selfcheck.py`: ALL GREEN (panel/TOC render, expansion, reading
+  font/size/colour, panel chrome sans, no horizontal overflow, no U+FFFD,
+  sane width, terms-first in BUILD, reveal in SKIM).
+- `translations.json` parses; `node --check` passes for `main.js`,
+  `adaptive.js`, `language.js`.
+
+### 5. Open issues and next steps
+
+- The original-paper PDF viewer scroll position is not yet persisted; refresh
+  restores the cached file and settings but not the exact scroll offset.
+- Export is print-to-PDF only; a server-side typeset PDF (reportlab/
+  WeasyPrint with embedded CJK font) is still a later option if a fixed-layout
+  handout is wanted.
+- Link/URL paste reading remains deferred: it needs a fetch route, URL
+  validation, size/timeout guards and a paywall/anti-scrape error policy.
+- Earlier backlog unchanged: mode-aware text rewriting, human-rated
+  cold-start difficulty validation, semantic distractors, standalone profile
+  dashboard, questionnaire backfill for existing learners.
+
+---
+
 ## 2026-12-15 — patch 2.1.1: cleaner PDF extraction, aligned upload size, DOCX dep
 
 ### 1. Changes

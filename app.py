@@ -66,6 +66,35 @@ if not DEEPSEEK_API_KEY:
 DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions"
 ADOBE_CLIENT_ID = os.environ.get('ADOBE_CLIENT_ID')
 
+
+def _describe_ai_error(exc):
+    """Map an upstream AI request failure to a reader-readable message.
+
+    Raises from ``requests`` carry the HTTP response on ``e.response`` when the
+    server answered a status we rejected. We translate the common 401/403/429
+    and 5xx cases explicitly so the UI does not just show a generic failure.
+    """
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    if status == 401:
+        return "AI 密钥无效或已过期（401）：请检查服务器 .env / 环境变量中的 DEEPSEEK_API_KEY"
+    if status == 403:
+        return "AI 密钥无权访问该模型（403）：请检查 API 权限或模型名"
+    if status == 429:
+        return "AI 调用触发限流（429）：请稍后再试"
+    if status and 500 <= int(status) < 600:
+        return "AI 上游服务暂时故障（%s）：请稍后重试" % status
+    if isinstance(exc, requests.exceptions.SSLError):
+        return "AI 服务器 TLS 握手失败：请检查服务器系统时间与证书链"
+    if isinstance(exc, requests.exceptions.ProxyError):
+        return "代理配置错误，无法访问 AI 服务器：请检查服务器代理/网络设置"
+    if isinstance(exc, requests.exceptions.ConnectionError):
+        return "无法连接到 AI 服务器（网络/DNS/出站被拦）：请检查服务器到 api.deepseek.com 的连通性"
+    if "Read timed out" in str(exc) or "ReadTimeout" in type(exc).__name__:
+        return "AI 响应超时，请稍后重试或缩短文本长度"
+    if "Connection refused" in str(exc):
+        return "无法连接到 AI 服务器，请检查服务器网络连接"
+    return "AI 调用失败: %s" % exc
+
 # 导入数据管理器
 from data_manager import data_manager
 
@@ -693,28 +722,22 @@ i) 解读的末尾必须有参考字样：解读内容由DeepSeek AI生成，仅
     }
     
     try:
-        # 增加超时时间到300秒
-        response = requests.post(DEEPSEEK_API_URL, json=payload, headers=headers, timeout=300)
+        # (连接超时, 读取超时)：读取 170s 略小于前端 180s 中断，避免服务端挂起而前端先放弃
+        response = requests.post(DEEPSEEK_API_URL, json=payload, headers=headers, timeout=(10, 170))
         response.raise_for_status()
         result = response.json()
-        
+
         if 'choices' in result and len(result['choices']) > 0:
             return result['choices'][0]['message']['content']
         else:
             raise ValueError("No response from DeepSeek API")
-            
+
     except requests.exceptions.Timeout:
         logger.error("DeepSeek API请求超时")
-        raise Exception("AI处理超时，请稍后重试、缩短文本长度或检查网络连接")
+        raise Exception("AI 响应超时：上游长时间未返回，请稍后重试或缩短论文文本")
     except requests.exceptions.RequestException as e:
         logger.error(f"DeepSeek API error: {e}")
-        # 提供更具体的错误信息
-        if "Read timed out" in str(e):
-            raise Exception("API响应超时，请稍后重试或减少文本长度")
-        elif "Connection refused" in str(e):
-            raise Exception("无法连接到API服务器，请检查网络连接")
-        else:
-            raise Exception(f"API调用失败: {str(e)}")
+        raise Exception(_describe_ai_error(e))
         
 def analyze_user_profile(user_data):
     """根据问卷数据分析用户画像"""
@@ -1511,6 +1534,13 @@ def update_questionnaire():
     if session['user_email'] in users:
         users[session['user_email']]['questionnaire'] = questionnaire
         data_manager.save_users(users)
+        # Re-weight the existing adaptive learner state toward the refreshed
+        # prior; observed events, Elo, mastery and bandit state are preserved.
+        try:
+            from adaptive import get_engine
+            get_engine().reapply_prior(session['user_email'], questionnaire)
+        except Exception as adaptive_error:
+            logger.warning(f"adaptive reapply prior failed: {adaptive_error}")
         return jsonify({'success': True})
     
     return jsonify({'success': False, 'message': '用户不存在'}), 404
@@ -1758,13 +1788,7 @@ def call_deepseek_api_for_chart(prompt, language='zh'):
         raise Exception("图表生成超时，请稍后重试或减少论文内容长度")
     except requests.exceptions.RequestException as e:
         logger.error(f"DeepSeek API图表生成错误: {e}")
-        # 提供更具体的错误信息
-        if "Read timed out" in str(e):
-            raise Exception("API响应超时，请稍后重试或减少文本长度")
-        elif "Connection refused" in str(e):
-            raise Exception("无法连接到API服务器，请检查网络连接")
-        else:
-            raise Exception(f"API调用失败: {str(e)}")
+        raise Exception(_describe_ai_error(e))
 
 # 调试端点：详细分析PDF
 @app.route('/api/debug/pdf', methods=['POST'])
@@ -1875,6 +1899,37 @@ def debug_pdf():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+
+@app.route('/api/debug/ai', methods=['GET'])
+@limit('debug_ai', 20, window=3600)
+def debug_ai():
+    """只读排障：报告密钥是否配置（不回传明文）以及到上游的连通性，不发起计费调用。"""
+    if 'user_email' not in session or session.get('is_guest'):
+        return jsonify({'error': '未登录，该调试接口仅对已注册账户开放'}), 401
+
+    key = DEEPSEEK_API_KEY
+    masked = ''
+    if key:
+        masked = (key[:4] + '…' + key[-4:]) if len(key) > 12 else 'configured'
+
+    probe = {'reachable': False, 'latency_ms': None, 'status': None, 'error': None}
+    t0 = time.time()
+    try:
+        r = requests.get('https://api.deepseek.com/', timeout=(6, 6))
+        probe['reachable'] = True
+        probe['status'] = r.status_code
+    except requests.exceptions.RequestException as e:
+        probe['error'] = _describe_ai_error(e)
+    probe['latency_ms'] = round((time.time() - t0) * 1000)
+
+    return jsonify({
+        'key_configured': bool(key),
+        'key_masked': masked,
+        'key_length': len(key),
+        'upstream': probe,
+    })
+
+
 @app.route('/api/files/<unique_filename>', methods=['GET'])
 def get_uploaded_file(unique_filename):
     """获取上传的文件"""
@@ -1952,6 +2007,35 @@ def get_latest_interpretation():
     except Exception as e:
         logger.error(f"获取最新解读内容失败: {str(e)}")
         return jsonify({'success': False, 'message': '获取过程中发生错误'}), 500
+
+@app.route('/api/get-interpretation/<item_id>', methods=['GET'])
+def get_interpretation_by_id(item_id):
+    """按 id 获取单条解读历史，用于从历史记录重新打开"""
+    if 'user_email' not in session:
+        return jsonify({'success': False, 'message': '未登录'}), 401
+
+    try:
+        user_email = session['user_email']
+        item = data_manager.get_interpretation_by_id(user_email, item_id)
+        if not item:
+            return jsonify({'success': False, 'message': '记录不存在或已被清除'}), 404
+        return jsonify({'success': True, 'interpretation': item})
+    except Exception as e:
+        logger.error(f"获取单条解读失败: {str(e)}")
+        return jsonify({'success': False, 'message': '获取过程中发生错误'}), 500
+
+@app.route('/api/clear-interpretation-history', methods=['POST'])
+def clear_interpretation_history():
+    """清空当前用户的解读历史"""
+    if 'user_email' not in session:
+        return jsonify({'success': False, 'message': '未登录'}), 401
+
+    try:
+        data_manager.clear_interpretation_history(session['user_email'])
+        return jsonify({'success': True, 'message': '解读历史已清空'})
+    except Exception as e:
+        logger.error(f"清空解读历史失败: {str(e)}")
+        return jsonify({'success': False, 'message': '清空过程中发生错误'}), 500
 
 @app.route('/robots.txt')
 def robots_txt():

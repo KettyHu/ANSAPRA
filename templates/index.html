@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#FAF9F5">
     <title>ANSAPRA - 高中生自然科学论文自适应阅读智能体</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=133">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}?v=134">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}?v=139">
     <!-- PDF.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <!-- Adobe PDF Embed API -->
@@ -170,40 +170,91 @@
                         <p class="adaptive-highlights-sub" data-i18n="adaptive-highlights-sub">和“粘贴论文出摘要”的工具不同，ANSAPRA 不改写原文，而是调整阅读顺序、单元模式与呈现方式。</p>
                         <div class="highlight-grid">
                             <div class="highlight-card">
-                                <div class="highlight-num">01</div>
+                                <div class="highlight-head">
+                                    <span class="highlight-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg>
+                                    </span>
+                                    <span class="highlight-num">01</span>
+                                </div>
                                 <h4 data-i18n="highlight-1-title">拆成可定位的小单元</h4>
                                 <p data-i18n="highlight-1-desc">论文按命题切分成单元，每个单元都绑定回原文片段，后续判断都能溯源。</p>
                             </div>
                             <div class="highlight-card">
-                                <div class="highlight-num">02</div>
+                                <div class="highlight-head">
+                                    <span class="highlight-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/><path d="M12 14h.01"/></svg>
+                                    </span>
+                                    <span class="highlight-num">02</span>
+                                </div>
                                 <h4 data-i18n="highlight-2-title">按水平选择阅读方式</h4>
                                 <p data-i18n="highlight-2-desc">结合能力估计与单元难度，为每个单元决定速读、搭建、深读或检测的阅读模式。</p>
                             </div>
                             <div class="highlight-card">
-                                <div class="highlight-num">03</div>
+                                <div class="highlight-head">
+                                    <span class="highlight-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg>
+                                    </span>
+                                    <span class="highlight-num">03</span>
+                                </div>
                                 <h4 data-i18n="highlight-3-title">答题后更新能力画像</h4>
                                 <p data-i18n="highlight-3-desc">作答与阅读行为会更新五维能力、概念掌握度和单元难度，越用越贴合读者。</p>
                             </div>
                             <div class="highlight-card">
-                                <div class="highlight-num">04</div>
+                                <div class="highlight-head">
+                                    <span class="highlight-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+                                    </span>
+                                    <span class="highlight-num">04</span>
+                                </div>
                                 <h4 data-i18n="highlight-4-title">规划可追溯，不编造</h4>
                                 <p data-i18n="highlight-4-desc">规划链路由确定性规则与上下文老虎机完成，不调用大模型改写原文，不会生成论文里不存在的句子。</p>
                             </div>
                         </div>
+                        <p class="adaptive-method-note" data-i18n="adaptive-method-note">背后用到的方法：以项目反应理论（IRT）与 Elo 评分估计读者能力和单元难度；用贝叶斯知识追踪更新概念掌握度；单元模式先按最近发展区规则判定，数据积累后由上下文老虎机（LinUCB）接续优化。</p>
+                        <ul class="advantage-list">
+                            <li class="advantage-item">
+                                <span class="advantage-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/><path d="m17 16 2 2 4-4"/></svg>
+                                </span>
+                                <div>
+                                    <h5 data-i18n="adv-1-title">可溯源</h5>
+                                    <p data-i18n="adv-1-desc">每条阅读建议都能回溯到论文中的原文片段，不靠模糊概括。</p>
+                                </div>
+                            </li>
+                            <li class="advantage-item">
+                                <span class="advantage-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/></svg>
+                                </span>
+                                <div>
+                                    <h5 data-i18n="adv-2-title">越用越贴合</h5>
+                                    <p data-i18n="adv-2-desc">能力、掌握度与难度随作答持续校准，阅读路径会越来越像为你定制。</p>
+                                </div>
+                            </li>
+                            <li class="advantage-item">
+                                <span class="advantage-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12h6M12 9v6"/></svg>
+                                </span>
+                                <div>
+                                    <h5 data-i18n="adv-3-title">规划可复现</h5>
+                                    <p data-i18n="adv-3-desc">规则与模型计算过程确定，同一批作答可以离线复核，结果稳定。</p>
+                                </div>
+                            </li>
+                            <li class="advantage-item">
+                                <span class="advantage-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+                                </span>
+                                <div>
+                                    <h5 data-i18n="adv-4-title">不编造内容</h5>
+                                    <p data-i18n="adv-4-desc">不调用大模型改写或补写原文，不会出现论文里不存在的结论与句子。</p>
+                                </div>
+                            </li>
+                        </ul>
                     </div>
 
                     <div class="content-section">
                         <h3 data-i18n="Basic Content of Natural Science">自然科学基本内容</h3>
                         <p data-i18n="natural-science-paragraph-1">自然科学是一个学习并研究自然界物质、能量及其相互作用规律的学科体系，涵盖物理学、天文学、化学、生物学与地球科学五大分支，同时也包含了许多跨学科科目。</p>
                         <p data-i18n="natural-science-paragraph-2">现代自然科学的发展是在宏观研究与微观研究的相互促进中实现的，高度的分化与高度的综合是现代科学发展的一个重要的特点。</p>
-
-                        <figure class="figure-band figure-paper">
-                            <img src="{{ url_for('static', filename='img/fig-penium-cellwall.jpg') }}" alt="Penium margaritaceum 细胞壁的光学显微与扫描电镜图">
-                            <figcaption>
-                                <span>Fig. 01</span>
-                                <em>单细胞绿藻 <i>Penium margaritaceum</i> 的细胞壁。（A）光学显微镜下的完整细胞，箭头示细胞壁自“峡部”向两极扩张，比例尺 17 μm；（B）扫描电镜下的细胞壁表面，可见构成外层“晶格”的突起，比例尺 8 μm。裁取自 Domozych, D. S. <i>Plants</i> 2014, 3(4), 543–558, Fig. 1（CC BY 4.0），仅保留原图 A、B 两栏。</em>
-                            </figcaption>
-                        </figure>
                     </div>
                     
                     <div class="content-section">
@@ -271,6 +322,9 @@
                                 <div class="result-actions">
                                     <button class="btn btn-small" onclick="downloadResult()" data-i18n="download">
                                         下载
+                                    </button>
+                                    <button class="btn btn-small" onclick="printInterpretation()" data-i18n="print-pdf">
+                                        打印 / PDF
                                     </button>
                                     <button class="btn btn-small" onclick="saveToHistory()" data-i18n="save">
                                         保存
@@ -460,10 +514,10 @@
 
     <!-- JavaScript 文件 -->
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.9/dist/purify.min.js"></script>
-    <script src="{{ url_for('static', filename='js/main.js') }}?v=135"></script>
-    <script src="{{ url_for('static', filename='js/settings.js') }}?v=134"></script>
-    <script src="{{ url_for('static', filename='js/language.js') }}?v=135"></script>
-    <script src="{{ url_for('static', filename='js/adaptive.js') }}?v=134"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}?v=139"></script>
+    <script src="{{ url_for('static', filename='js/settings.js') }}?v=136"></script>
+    <script src="{{ url_for('static', filename='js/language.js') }}?v=136"></script>
+    <script src="{{ url_for('static', filename='js/adaptive.js') }}?v=135"></script>
     <!-- 全屏问卷模态框 -->
     <div id="full-questionnaire-modal" class="modal" style="display: none; margin: 0; padding: 0;">
         <div style="width: 100%; height: 100vh; padding: 20px; overflow-y: auto; box-sizing: border-box;">
