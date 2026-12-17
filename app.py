@@ -57,9 +57,29 @@ try:
     from dotenv import load_dotenv
     load_dotenv()
 except ImportError:
-    pass  # python-dotenv 未安装时直接读系统环境变量
+    # 兜底：服务器没装 python-dotenv 时，手动解析与 app.py 同目录的 .env，避免密钥读不到
+    _env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
+    if os.path.exists(_env_path):
+        with open(_env_path, encoding='utf-8') as _f:
+            for _line in _f:
+                _line = _line.strip()
+                if not _line or _line.startswith('#') or '=' not in _line:
+                    continue
+                _k, _v = _line.split('=', 1)
+                _k = _k.strip()
+                _v = _v.strip().strip('"').strip("'").strip('\\').strip()
+                if _k and _k not in os.environ:
+                    os.environ[_k] = _v
 
-DEEPSEEK_API_KEY = os.environ.get('DEEPSEEK_API_KEY', '').strip()
+# 去掉粘贴时容易混入的首尾空白、引号和反斜杠（DeepSeek key 本体只含字母数字与连字符）
+DEEPSEEK_API_KEY = (
+    os.environ.get('DEEPSEEK_API_KEY', '')
+    .strip()
+    .strip('"')
+    .strip("'")
+    .strip('\\')
+    .strip()
+)
 if not DEEPSEEK_API_KEY:
     logger.warning("DEEPSEEK_API_KEY 未配置：解读与图表接口将不可用。请在 .env 或服务器环境变量中设置。")
 

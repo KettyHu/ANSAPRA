@@ -19,25 +19,34 @@ cycle. Everything below is implemented in `adaptive/` unless stated otherwise.
    title, format hint, selected-file info, text-area heading, character count, textarea,
    result header and result section headings all scale by the same factor; buttons, tabs
    and panel chrome keep the interface scale.
-3. Asset version bumped for `premium.css` (`?v=140`).
+3. **Read-only `.env` fallback when `python-dotenv` is absent.** The production
+   server did not have `python-dotenv` installed, so `load_dotenv()` was silently
+   skipped and the `.env` file was never loaded into the process. The `ImportError`
+   branch now parses the `.env` next to `app.py` manually (bare `KEY=VALUE`, quotes
+   and backslashes stripped) instead of passing silently.
+4. **API key sanitization on load.** The configured key is stripped of leading/trailing
+   whitespace, surrounding single/double quotes and stray backslashes, so a pasted key
+   wrapped in quotes or a trailing escape no longer reaches DeepSeek as part of the token.
+5. Asset version bumped for `premium.css` (`?v=140`).
 
 ### 2. Diagnosis of the persistent interpretation timeout
 
 - End-to-end chain reviewed: `/api/interpret` parses the file, guards empty/garbled
   content, then calls `call_deepseek_api`. No silent pre-API hang was found in the route.
-- From this machine the DeepSeek endpoint is reachable (root GET returns 401 within
-  ~0.8s), but a minimal authenticated `chat/completions` call with the local
-  `DEEPSEEK_API_KEY` returns `401 authentication_error: api key ...6a41 is invalid`. An
-  invalid key is rejected before billing, which matches "no usage record in DeepSeek
-  dashboard".
-- Remaining causes are environment-side, not code-side: the production `.env` / env key
-  must be valid, and the Baota server must reach `api.deepseek.com:443`. Deploy the 2.2.7
-  `/api/debug/ai` read-only probe to separate "key missing/invalid" from "network blocked"
-  on the live server.
+- On the live server, DNS resolves and the host is reachable. A minimal `chat/completions`
+  call succeeds with HTTP 200 once the surrounding quotes are stripped, so the key itself
+  and the outbound network are valid.
+- Two environment-side defects were found: the `.env` key was wrapped in double quotes,
+  and `python-dotenv` was not installed in the gunicorn interpreter, so the running
+  process never read the `.env` at all. The manual `.env` fallback in this patch removes
+  the dependency on the installed `python-dotenv` package.
+- The `/api/debug/ai` read-only probe (2.2.7) reports key presence and upstream
+  reachability after deploy, without leaking the plaintext key.
 
 ### 3. Verified
 
-- `py_compile app.py` clean; `node --check` on `main.js` / `settings.js` clean.
+- `py_compile app.py` clean; local import parses the `.env` key with the fallback.
+- `node --check` on `main.js` / `settings.js` clean.
 - `tools/selfcheck_adaptive.py`, `tools/e2e_adaptive_http.py`, `tools/ui_selfcheck.py`
   all pass; UI panel renders with no overflow and no replacement characters.
 
