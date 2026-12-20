@@ -53,34 +53,64 @@ def request_too_large(error):
 
 # API配置
 # 密钥只从环境变量读取，不再写入代码；本地运行时由 .env 提供
+def _clean_env_value(raw):
+    """Strip whitespace, quotes and stray backslashes pasted around a value."""
+    return raw.strip().strip('"').strip("'").strip('\\').strip()
+
+
+def _read_env_file_value(path, wanted):
+    """Return the LAST definition of *wanted* in a .env file, already cleaned.
+
+    python-dotenv keeps the first value and never overrides an existing
+    environment variable, so a stale DEEPSEEK_API_KEY inherited by the
+    long-running uWSGI master process used to shadow a freshly edited .env.
+    Reading the file ourselves with last-one-wins semantics fixes that.
+    """
+    value = None
+    try:
+        with open(path, encoding='utf-8') as fh:
+            for line in fh:
+                line = line.strip()
+                if not line or line.startswith('#') or '=' not in line:
+                    continue
+                key, val = line.split('=', 1)
+                if key.strip() == wanted:
+                    value = _clean_env_value(val)
+    except OSError:
+        pass
+    return value
+
+
+_ENV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
 try:
     from dotenv import load_dotenv
     load_dotenv()
 except ImportError:
     # 兜底：服务器没装 python-dotenv 时，手动解析与 app.py 同目录的 .env，避免密钥读不到
-    _env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
-    if os.path.exists(_env_path):
-        with open(_env_path, encoding='utf-8') as _f:
+    if os.path.exists(_ENV_PATH):
+        with open(_ENV_PATH, encoding='utf-8') as _f:
             for _line in _f:
                 _line = _line.strip()
                 if not _line or _line.startswith('#') or '=' not in _line:
                     continue
                 _k, _v = _line.split('=', 1)
                 _k = _k.strip()
-                _v = _v.strip().strip('"').strip("'").strip('\\').strip()
                 if _k and _k not in os.environ:
-                    os.environ[_k] = _v
+                    os.environ[_k] = _clean_env_value(_v)
+
+# .env 里同名的最后一条定义优先：即使 uWSGI 主进程继承了旧的环境变量，也以文件为准
+_file_key = _read_env_file_value(_ENV_PATH, 'DEEPSEEK_API_KEY')
+if _file_key:
+    os.environ['DEEPSEEK_API_KEY'] = _file_key
 
 # 去掉粘贴时容易混入的首尾空白、引号和反斜杠（DeepSeek key 本体只含字母数字与连字符）
-DEEPSEEK_API_KEY = (
-    os.environ.get('DEEPSEEK_API_KEY', '')
-    .strip()
-    .strip('"')
-    .strip("'")
-    .strip('\\')
-    .strip()
-)
-if not DEEPSEEK_API_KEY:
+DEEPSEEK_API_KEY = _clean_env_value(os.environ.get('DEEPSEEK_API_KEY', ''))
+if DEEPSEEK_API_KEY:
+    logger.info(
+        "DEEPSEEK_API_KEY loaded: len=%d head=%s tail=%s",
+        len(DEEPSEEK_API_KEY), DEEPSEEK_API_KEY[:7], DEEPSEEK_API_KEY[-3:],
+    )
+else:
     logger.warning("DEEPSEEK_API_KEY 未配置：解读与图表接口将不可用。请在 .env 或服务器环境变量中设置。")
 
 DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions"
