@@ -213,6 +213,24 @@ class DataManager:
             if history:
                 return history[0]
         return None
+
+    def get_interpretation_by_id(self, email, item_id):
+        """按 id 获取单条解读历史，找不到返回 None"""
+        users = self._load_data()
+        if email in users:
+            for item in users[email].get('interpretation_history', []):
+                if str(item.get('id')) == str(item_id):
+                    return item
+        return None
+
+    def clear_interpretation_history(self, email):
+        """清空用户的解读历史"""
+        users = self._load_data()
+        if email in users:
+            users[email]['interpretation_history'] = []
+            self._save_data(users)
+            return True
+        return False
     
     def delete_user(self, email):
         """删除用户"""

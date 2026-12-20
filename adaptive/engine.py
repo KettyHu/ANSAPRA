@@ -85,6 +85,30 @@ class AdaptiveEngine:
             self.store.save_user(key, state)
         return key, state
 
+    def reapply_prior(self, raw_key, questionnaire):
+        """Re-weight an existing learner's stored theta toward a refreshed intake
+        prior, without discarding observed events, Elo, mastery or bandit state.
+
+        The questionnaire sets a prior; behaviour afterwards already moved theta.
+        A later questionnaire update therefore shrinks the existing estimate
+        halfway toward the new prior instead of replacing it. Evidence side-car
+        fields (events, elo, mastery, bandit, quiz counters, progress) are
+        preserved untouched.
+        """
+        key, state = self._state(raw_key, questionnaire)
+        prior = model.prior_from_questionnaire(questionnaire)
+        for dim in model.THETA_DIMS:
+            old = float(state["theta"].get(dim, 0.0))
+            state["theta"][dim] = model.clamp(0.5 * old + 0.5 * prior.get(dim, 0.0))
+        state["prior_source"] = "questionnaire"
+        state["updated"] = time.time()
+        self.store.save_user(key, state)
+        return {
+            "theta": state["theta"],
+            "ability": model.ability(state["theta"]),
+            "events": state.get("events", 0),
+        }
+
     def _plan(self, paper, state, language):
         theta = state.get("theta", {})
         ab = model.ability(theta)
@@ -200,7 +224,15 @@ class AdaptiveEngine:
             "banner": self._banner(planned, state, ab, language),
             "order": order,
             "units": [self._public_unit(u, language) for u in planned],
+            "resume": self._resume(state, paper["paper_id"]),
         }
+
+    def _resume(self, state, paper_id):
+        """Last unit read in this paper, so the reader can resume next time."""
+        entry = (state.get("progress") or {}).get(paper_id)
+        if not entry:
+            return None
+        return {"last_unit": entry.get("last_unit"), "updated": entry.get("updated")}
 
     def replan(self, raw_key, paper_id, language="zh"):
         """Re-plan a cached paper against the current learner state.
@@ -314,6 +346,10 @@ class AdaptiveEngine:
         policy.LinUCB().update(state, mode, x, reward)
         state["last_mode"] = mode
         state["events"] = int(state.get("events", 0)) + 1
+
+        progress = state.setdefault("progress", {})
+        progress[paper_id] = {"last_unit": unit_id, "updated": now}
+
         self.store.save_user(key, state)
 
         # Keep the paper-level Elo bank in sync so later readers inherit it.
@@ -375,14 +411,24 @@ class AdaptiveEngine:
         term = self._pick_term(unit)
         if term:
             blanked = unit["text"].replace(term, "____", 1)
-            distractors = []
+            ranked = []
+            seen = set()
+            target_b = float(unit.get("b", 0.0))
             for other in paper["units"]:
                 if other["unit_id"] == unit["unit_id"]:
                     continue
                 other_term = self._pick_term(other)
-                if other_term and other_term.lower() != term.lower() and other_term not in distractors:
-                    distractors.append(other_term)
-            distractors = distractors[:3]
+                if not other_term or other_term.lower() == term.lower():
+                    continue
+                if other_term.lower() in seen:
+                    continue
+                seen.add(other_term.lower())
+                same_type = 1 if other.get("type") == unit.get("type") else 0
+                b_gap = abs(float(other.get("b", 0.0)) - target_b)
+                ranked.append((same_type, -b_gap, len(other_term), other_term))
+            # Same-type distractors first, then closest difficulty, then length.
+            ranked.sort(key=lambda c: (c[0], c[1], c[2]), reverse=True)
+            distractors = [c[3] for c in ranked[:3]]
             if len(distractors) == 3:
                 options = [term] + distractors
                 order = int(hashlib.sha1((unit["unit_id"] + term).encode()).hexdigest(), 16) % 24
@@ -470,6 +516,7 @@ class AdaptiveEngine:
             "concepts_strong": [{"concept": k, "p": v.get("p")} for k, v in top],
             "concepts_weak": [{"concept": k, "p": v.get("p")} for k, v in weak],
             "recent_events": self.store.recent_events(key, 12),
+            "progress": state.get("progress", {}),
         }
 
 

@@ -449,6 +449,15 @@
         });
         host.appendChild(list);
 
+        // Resume: highlight and scroll to the last unit read in this paper.
+        if (payload.resume && payload.resume.last_unit) {
+            var resumeCard = host.querySelector('[data-adaptive-unit="' + payload.resume.last_unit + '"]');
+            if (resumeCard) {
+                resumeCard.classList.add('is-resume');
+                resumeCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
         host.appendChild(node('p', 'adaptive-footnote',
             state.payload.language === 'en'
                 ? 'Difficulty uses an Elo scale; mastery uses Bayesian Knowledge Tracing; mode selection moves from rules to LinUCB as you interact.'
