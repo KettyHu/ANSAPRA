@@ -2813,3 +2813,26 @@ body .page-content .adaptive-error { font-size: 12px !important; color: #a8452f 
 #interpretation-page .mindmap-section h4 {
     font-size: calc(15.5px * var(--reading-scale, 1));
 }
+
+/* ===== 2.2.9 加载态整体居中 + 阅读字体兜底 ===== */
+body .loading-section {
+    text-align: center;
+}
+body .loading-section > * {
+    text-align: center;
+    margin-left: auto;
+    margin-right: auto;
+}
+body .loading-section .spinner {
+    margin: 0 auto 18px;
+}
+body .loading-section p,
+body .loading-section div p {
+    text-align: center;
+    letter-spacing: 0.08em;
+}
+/* JS 会把基准字号写进内联样式，这里只兜住字体族与容器对齐 */
+#settings-page .page-content,
+#interpretation-page .page-content {
+    font-family: var(--reading-font, inherit);
+}

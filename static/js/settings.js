@@ -725,6 +725,16 @@ function updateFontPreview() {
     rootEl.style.setProperty('--reading-line', lineHeight);
     rootEl.style.setProperty('--reading-track', letterSpacing);
     rootEl.style.setProperty('--reading-ink', selectedColor);
+
+    // 2.2.9：拖动滑块时，设置页与解读页的文字即时跟随
+    if (window.applyReadingTypography) {
+        try {
+            window.initReadingTypographyObserver && window.initReadingTypographyObserver();
+            window.applyReadingTypography();
+        } catch (typographyError) {
+            console.warn('阅读字体同步失败', typographyError);
+        }
+    }
 }
 
 // 更新字体信息

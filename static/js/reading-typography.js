@@ -1,0 +1,94 @@
+/* ANSAPRA - reading typography propagation (v1).
+ *
+ * The reading settings only ever wrote CSS variables (--reading-scale,
+ * --reading-font) that the prose rules consumed. Text that is generated later
+ * by JavaScript (the questionnaire on the settings page, the upload box and the
+ * result panels on the interpretation page) never picked those variables up,
+ * because every one of those nodes carries its own hard coded px size.
+ *
+ * This module snapshots each node's base font size once, at scale 1, and then
+ * only ever writes base * scale. That keeps it from stacking on top of the
+ * calc(...) rules in premium.css, and a MutationObserver re-runs it whenever
+ * the app injects new nodes.
+ */
+(function () {
+    'use strict';
+
+    var EXCLUDE = [
+        'button', '.btn', '.settings-tab', '.spinner', '.fa', 'svg', 'img',
+        'video', 'iframe', 'script', 'style',
+        'input[type="checkbox"]', 'input[type="radio"]', 'input[type="button"]',
+        'input[type="submit"]', 'input[type="file"]'
+    ].join(', ');
+
+    var PAGE_SELECTOR = '#settings-page, #interpretation-page';
+
+    function collectTargets() {
+        var pages = document.querySelectorAll(PAGE_SELECTOR);
+        var targets = [];
+        Array.prototype.forEach.call(pages, function (page) {
+            Array.prototype.forEach.call(page.querySelectorAll('*'), function (el) {
+                if (el.closest(EXCLUDE)) return;
+                targets.push(el);
+            });
+        });
+        return targets;
+    }
+
+    function applyReadingTypography() {
+        var targets = collectTargets();
+        if (!targets.length) return;
+
+        var root = document.documentElement;
+        var rootStyle = window.getComputedStyle(root);
+        var scale = parseFloat(rootStyle.getPropertyValue('--reading-scale')) || 1;
+        var fontStack = (rootStyle.getPropertyValue('--reading-font') || '').trim();
+
+        // Base sizes must be sampled while the scale variable is neutral.
+        var needSnapshot = targets.some(function (el) {
+            return !el.dataset.rfs;
+        });
+        if (needSnapshot) {
+            var previous = root.style.getPropertyValue('--reading-scale');
+            root.style.setProperty('--reading-scale', '1');
+            void root.offsetWidth; // force reflow so the reads below are un-scaled
+            targets.forEach(function (el) {
+                if (el.dataset.rfs) return;
+                var px = parseFloat(window.getComputedStyle(el).fontSize);
+                if (px > 0) el.dataset.rfs = px.toFixed(2);
+            });
+            if (previous) root.style.setProperty('--reading-scale', previous);
+            else root.style.removeProperty('--reading-scale');
+        }
+
+        targets.forEach(function (el) {
+            var base = parseFloat(el.dataset.rfs || '');
+            if (base > 0) el.style.fontSize = (base * scale).toFixed(2) + 'px';
+            if (fontStack) el.style.fontFamily = fontStack;
+        });
+    }
+
+    function initReadingTypographyObserver() {
+        if (window.__readingTypoObserver) return;
+        var pages = document.querySelectorAll(PAGE_SELECTOR);
+        if (!pages.length) return;
+        var timer = null;
+        var observer = new MutationObserver(function () {
+            clearTimeout(timer);
+            timer = setTimeout(applyReadingTypography, 120);
+        });
+        Array.prototype.forEach.call(pages, function (page) {
+            observer.observe(page, { childList: true, subtree: true });
+        });
+        window.__readingTypoObserver = observer;
+    }
+
+    window.applyReadingTypography = applyReadingTypography;
+    window.initReadingTypographyObserver = initReadingTypographyObserver;
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initReadingTypographyObserver);
+    } else {
+        initReadingTypographyObserver();
+    }
+})();

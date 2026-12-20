@@ -3774,7 +3774,15 @@ function applySettings(settings) {
             rootEl.style.setProperty('--reading-ink', palette[text_color] || '#000000');
         }
     }
-    
+
+    // 字族/字号同步到设置页与解读页（含随后注入的问卷、结果节点）
+    try {
+        initReadingTypographyObserver();
+        applyReadingTypography();
+    } catch (typographyError) {
+        console.warn('阅读字体同步失败', typographyError);
+    }
+
     // 应用语言设置
     if (settings.language) {
         AppState.language = settings.language;
@@ -3784,6 +3792,9 @@ function applySettings(settings) {
         }
     }
 }
+
+// 2.2.9：设置页与解读页的字号/字族同步逻辑拆到 static/js/reading-typography.js，
+// 由 applySettings() 与设置页预览分别调用 window.applyReadingTypography()。
 
 // 主题调色板：只替换画布纸色与强调色，不再逐个元素刷底色。
 // 返回 true 表示新版逻辑已接管，旧代码不再执行。
