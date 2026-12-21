@@ -6,6 +6,47 @@ cycle. Everything below is implemented in `adaptive/` unless stated otherwise.
 
 ---
 
+## 2026-12-21 — patch 2.2.10: interpretation modal — markdown, chart zoom, annotatable PDF
+
+### 1. Changes
+
+1. **Markdown headings render again (`formatInterpretation`, `static/js/main.js`).**
+   The old formatter replaced `\n` with `<br>` before running the `^#{1,3}` regex, so
+   only the very first line of the interpretation could ever match; every later heading
+   stayed as literal `## 📌 第12页…` text. It is now a line based parser: ATX headings
+   (`#`→h2, `##`→h3, `###`→h4, `####+`→h5), `---` rules, `-`/`1.` lists, `>` quotes,
+   fenced code, inline bold/italic/code/strike, `[text](url)` links and the `【术语】`
+   highlight are all converted, HTML is escaped first, and the DeepSeek disclaimer is
+   still appended.
+2. **Prompt asks for light Markdown (`app.py`, zh + en user prompts, rule j).** Main
+   section titles use `## `, sub-titles `### `, no `####` or deeper, no raw `#` inside body
+   text, no HTML tags or code fences.
+3. **Webpage-style chart zoom (all five mermaid render paths).** New shared helpers
+   `wireChartZoom(wrap)` + `mountZoomableChart(container, code, type, opts)` replace the old
+   `attachMermaidZoom`, which only scaled a `transform` and was missing from the fullscreen
+   modal and the "放大" popup. Each chart now gets: a toolbar (`−` / % / `+` / 重置 / 适应,
+   plus 下载 on the results page), `Ctrl(⌘)+滚轮` zoom anchored at the cursor, drag to pan,
+   and a fit-to-width default. The rendered SVG is resized to its `viewBox` size so zooming
+   has real headroom; zoom is applied via CSS `zoom` so scrollbars follow the scaled chart.
+4. **Original PDF in the fullscreen modal: native viewer entry.** Embedded `iframe` PDF
+   viewers on Edge/Chrome do not expose the annotation tool bar, so the modal header now
+   carries a "新标签打开（可标注 / 高亮）" button that opens the same blob PDF in the
+   browser's built-in viewer, where highlight/annotation works.
+5. **Asset versions bumped:** `main.js` v141 → v142.
+
+### 2. Verification
+
+- `node --check static/js/main.js` — OK; `python -m py_compile app.py` — OK.
+- Node harness on the extracted `formatInterpretation`: sample with `##`, `###`, bullets,
+  numbered list, bold, italic, `[link](url)`, `p < 0.05`, `术语解读区`, `---`, fenced code
+  and the disclaimer produces `<h3>`, `<h4>`, `<ul>`, `<ol>`, `<strong>`, `<em>`, `<a>`,
+  escaped `&lt;`, `.glossary-section`, `<hr>`, `<pre>` and no raw `##`.
+- Headless Chrome harness on `mountZoomableChart` with a stubbed 1600×800 mermaid SVG:
+  default 47% (fit), `+`→67%→87%, `−`→67%, 重置→100%, Ctrl+wheel→115%, plain wheel
+  unchanged, 适应→47%.
+
+---
+
 ## 2026-12-20 — patch 2.2.9: typography actually reaches the settings and interpretation pages
 
 ### 1. Changes

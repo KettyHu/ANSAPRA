@@ -476,30 +476,13 @@ function displaySavedPageState() {
                                     contentContainer.innerHTML = purifyHTML(htmlContent);
                                     container.appendChild(contentContainer);
                                 } else {
-                                    // 其他图表类型，使用mermaid
-                                    const mermaidDiv = document.createElement('div');
-                                    mermaidDiv.className = 'mermaid';
-                                    // 处理markdown格式的mermaid代码块
+                                    // 其他图表类型，使用mermaid（统一挂载缩放舞台）
                                     let mermaidCode = chartCode;
                                     const mermaidMatch = chartCode.match(/```mermaid[\s\S]*?```/);
                                     if (mermaidMatch) {
                                         mermaidCode = mermaidMatch[0].replace(/```mermaid\n?/, '').replace(/```$/, '').trim();
                                     }
-                                    mermaidDiv.textContent = mermaidCode;
-                                    container.appendChild(mermaidDiv);
-                                    
-                                    // 尝试渲染mermaid图表
-                                    if (window.mermaid) {
-                                        try {
-                                            window.mermaid.init(undefined, mermaidDiv);
-                                        } catch (err) {
-                                            console.error(`渲染图表 ${chartType} 失败:`, err);
-                                            container.innerHTML = `<p style="color: #dc3545; text-align: center;">图表渲染失败</p>`;
-                                        }
-                                    } else {
-                                        console.error('mermaid库未加载');
-                                        container.innerHTML = `<p style="color: #dc3545; text-align: center;">mermaid库未加载</p>`;
-                                    }
+                                    mountZoomableChart(container, mermaidCode, chartType);
                                 }
                             } catch (err) {
                                 console.error(`执行图表 ${chartType} 代码失败:`, err);
@@ -3452,18 +3435,112 @@ function formatInterpretation(text) {
         }
     }
     
-    // 将文本中的标题格式化为HTML
-    let html = text
-        .replace(/\n/g, '<br>')
-        .replace(/^(#{1,3})\s+(.+)$/gm, (match, hashes, title) => {
-            const level = hashes.length;
-            return `<h${level} style="margin-top: 20px; margin-bottom: 10px; color: #007bff;">${title}</h${level}>`;
-        })
-        .replace(/【(.+?)】/g, '<strong style="color: #28a745;">【$1】</strong>')
-        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*(.*?)\*/g, '<em>$1</em>')
-        .replace(/^术语解读区.*$/gm, '<div class="glossary-section"><h3 style="color: #dc3545;">$&</h3></div>');
-    
+    text = String(text == null ? '' : text);
+
+    // 逐行解析 Markdown，避免先做 \n -> <br> 导致 ^ 标题正则只匹配全文首行
+    const inline = (s) => escapeHTML(s)
+        .replace(/`([^`]+)`/g, '<code style="background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:0.92em;">$1</code>')
+        .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/__(.+?)__/g, '<strong>$1</strong>')
+        .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+        .replace(/~~(.+?)~~/g, '<del>$1</del>')
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+        .replace(/【(.+?)】/g, '<strong style="color: #28a745;">【$1】</strong>');
+
+    const lines = text.replace(/\r\n?/g, '\n').split('\n');
+    let html = '';
+    let listType = null;
+    let paraBuf = [];
+    let inCode = false;
+    let codeBuf = [];
+
+    const closeList = () => {
+        if (listType) { html += `</${listType}>`; listType = null; }
+    };
+    const flushPara = () => {
+        if (paraBuf.length) {
+            html += `<p style="margin: 10px 0; line-height: 1.8;">${paraBuf.map(inline).join('<br>')}</p>`;
+            paraBuf = [];
+        }
+    };
+    const openList = (t) => {
+        flushPara();
+        if (listType !== t) {
+            closeList();
+            html += `<${t} style="margin: 8px 0 8px 24px; padding-left: 6px;">`;
+            listType = t;
+        }
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+        const raw = lines[i];
+        const trimmed = raw.trim();
+
+        if (/^```/.test(trimmed)) {
+            if (inCode) {
+                html += `<pre style="background:#f6f8fa;padding:10px 12px;border-radius:6px;overflow-x:auto;font-size:0.92em;"><code>${escapeHTML(codeBuf.join('\n'))}</code></pre>`;
+                codeBuf = [];
+                inCode = false;
+            } else {
+                closeList();
+                flushPara();
+                inCode = true;
+            }
+            continue;
+        }
+        if (inCode) { codeBuf.push(raw); continue; }
+
+        if (!trimmed) { closeList(); flushPara(); continue; }
+
+        if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+            closeList();
+            flushPara();
+            html += '<hr style="border: none; border-top: 1px solid #e5e7eb; margin: 18px 0;">';
+            continue;
+        }
+
+        // 术语解读区（AI 常写成 "术语解读部分" / "## 术语解读区"）单独着色
+        if (/^(#{1,6}\s*)?术语解读(区|部分|专区)?\s*([（(].*[）)])?\s*[:：]?$/.test(trimmed)) {
+            closeList();
+            flushPara();
+            html += `<div class="glossary-section"><h3 style="color: #dc3545; margin-top: 20px; margin-bottom: 10px;">${inline(trimmed.replace(/^#{1,6}\s*/, ''))}</h3></div>`;
+            continue;
+        }
+
+        const headingMatch = trimmed.match(/^(#{1,6})\s*(.+?)\s*#*$/);
+        if (headingMatch) {
+            closeList();
+            flushPara();
+            const level = Math.min(headingMatch[1].length + 1, 5);
+            const sizes = { 2: '26px', 3: '22px', 4: '18px', 5: '16px' };
+            html += `<h${level} style="margin-top: 20px; margin-bottom: 10px; color: #007bff; font-size: ${sizes[level]}; line-height: 1.4;">${inline(headingMatch[2])}</h${level}>`;
+            continue;
+        }
+
+        const quoteMatch = trimmed.match(/^>\s?(.*)$/);
+        if (quoteMatch) {
+            closeList();
+            flushPara();
+            html += `<blockquote style="border-left: 3px solid #cbd5e1; padding: 4px 12px; margin: 8px 0; color: #475569;">${inline(quoteMatch[1])}</blockquote>`;
+            continue;
+        }
+
+        const ulMatch = trimmed.match(/^[-*+•·]\s+(.+)$/) || trimmed.match(/^[•·]\s*(.+)$/);
+        if (ulMatch) { openList('ul'); html += `<li style="margin: 4px 0;">${inline(ulMatch[1])}</li>`; continue; }
+
+        const olMatch = trimmed.match(/^(\d+)[.、)]\s*(.+)$/);
+        if (olMatch) { openList('ol'); html += `<li style="margin: 4px 0;">${inline(olMatch[2])}</li>`; continue; }
+
+        closeList();
+        paraBuf.push(trimmed);
+    }
+    if (inCode && codeBuf.length) {
+        html += `<pre style="background:#f6f8fa;padding:10px 12px;border-radius:6px;overflow-x:auto;font-size:0.92em;"><code>${escapeHTML(codeBuf.join('\n'))}</code></pre>`;
+    }
+    closeList();
+    flushPara();
+
     return html;
 }
 
@@ -4340,101 +4417,8 @@ async function generatePaperCharts(originalContent, interpretation) {
                                 } else {
                                     // 对于其他类型，使用mermaid渲染
                                     try {
-                                        // 创建图表控制工具栏
-                                        const toolbar = document.createElement('div');
-                                        toolbar.style.cssText = `
-                                            display: flex;
-                                            justify-content: space-between;
-                                            align-items: center;
-                                            margin-bottom: 10px;
-                                            padding: 5px 10px;
-                                            background: #f0f0f0;
-                                            border-radius: 5px;
-                                        `;
-                                        toolbar.innerHTML = `
-                                            <div style="display: flex; gap: 5px;">
-                                                <button class="chart-zoom-in" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" title="放大">+</button>
-                                                <button class="chart-zoom-out" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" title="缩小">−</button>
-                                                <span class="zoom-level" style="font-size: 12px;">100%</span>
-                                            </div>
-                                            <button class="chart-download" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;">
-                                                下载
-                                            </button>
-                                        `;
-                                        container.appendChild(toolbar);
-                                        
-                                        // 创建缩放容器
-                                        const zoomContainer = document.createElement('div');
-                                        zoomContainer.className = 'zoom-container';
-                                        zoomContainer.style.cssText = `
-                                            transform-origin: top left;
-                                            transition: transform 0.3s ease;
-                                            transform: scale(1);
-                                            min-width: max-content;
-                                        `;
-                                        
-                                        // 创建mermaid容器
-                                        const mermaidContainer = document.createElement('div');
-                                        mermaidContainer.className = 'mermaid';
-                                        mermaidContainer.style.cssText = `
-                                            padding: 20px;
-                                            background: white;
-                                            border-radius: 5px;
-                                            font-size: 14px;
-                                            overflow: auto;
-                                        `;
-                                        mermaidContainer.textContent = mermaidCode;
-                                        
-                                        zoomContainer.appendChild(mermaidContainer);
-                                        container.appendChild(zoomContainer);
-                                        
-                                        // 初始化mermaid
-                                        function initMermaid() {
-                                            if (window.mermaid) {
-                                                window.mermaid.init(undefined, mermaidContainer);
-                                                console.log(`Mermaid图表已初始化：${chartType}`);
-                                            } else {
-                                                // 检查是否已添加加载脚本
-                                                if (!window.mermaidLoading) {
-                                                    window.mermaidLoading = true;
-                                                    // 尝试加载Mermaid库
-                                                    var script = document.createElement('script');
-                                                    script.src = 'https://cdn.jsdelivr.net/npm/mermaid@10.8.0/dist/mermaid.min.js';
-                                                    script.onload = function() {
-                                                        console.log('Mermaid库加载成功');
-                                                        window.mermaid.init(undefined, mermaidContainer);
-                                                    };
-                                                    script.onerror = function() {
-                                                        // 尝试备用CDN
-                                                        var backupScript = document.createElement('script');
-                                                        backupScript.src = 'https://unpkg.com/mermaid@10.8.0/dist/mermaid.min.js';
-                                                        backupScript.onload = function() {
-                                                            console.log('备用Mermaid库加载成功');
-                                                            window.mermaid.init(undefined, mermaidContainer);
-                                                        };
-                                                        backupScript.onerror = function() {
-                                                            console.error('所有Mermaid CDN加载失败');
-                                                            container.innerHTML = '<p style="text-align: center; color: red;">图表渲染失败：Mermaid库未加载</p>';
-                                                        };
-                                                        document.head.appendChild(backupScript);
-                                                    };
-                                                    document.head.appendChild(script);
-                                                }
-                                                // 显示加载中状态
-                                                container.innerHTML = '<p style="text-align: center; color: #666;">图表加载中...</p>';
-                                            }
-                                        }
-                                        
-                                        // 立即尝试初始化
-                                        initMermaid();
-                                        
-                                        // 添加缩放功能
-                                        attachMermaidZoom(toolbar, zoomContainer);
-                                        
-                                        // 添加下载功能
-                                        const downloadBtn = toolbar.querySelector('.chart-download');
-                                        downloadBtn.addEventListener('click', function() {
-                                            downloadChart(container, chartType);
+                                        mountZoomableChart(container, mermaidCode, chartType, {
+                                            onDownload: function () { downloadChart(container, chartType); }
                                         });
                                         
                                     } catch (error) {
@@ -4511,23 +4495,177 @@ async function generatePaperCharts(originalContent, interpretation) {
   };
 
 
-// 下载图表函数
-// Shared zoom wiring for mermaid chart toolbars (0.5x–2x).
-function attachMermaidZoom(toolbar, zoomContainer) {
-    let zoomLevel = 1;
-    const zoomInBtn = toolbar.querySelector('.chart-zoom-in');
-    const zoomOutBtn = toolbar.querySelector('.chart-zoom-out');
-    const zoomLevelDisplay = toolbar.querySelector('.zoom-level');
-    function updateZoom() {
-        zoomContainer.style.transform = `scale(${zoomLevel})`;
-        if (zoomLevelDisplay) zoomLevelDisplay.textContent = `${Math.round(zoomLevel * 100)}%`;
+// 图表缩放：按钮 + Ctrl(⌘)+滚轮 + 拖动平移，网页式放大缩小
+function wireChartZoom(wrap) {
+    const viewport = wrap.querySelector('.chart-zoom-viewport');
+    const stage = wrap.querySelector('.chart-zoom-stage');
+    const toolbar = wrap.querySelector('.chart-zoom-toolbar');
+    if (!viewport || !stage) return null;
+
+    let level = 1;
+    const MIN = 0.4, MAX = 4, STEP = 0.2;
+    const clamp = (v) => Math.max(MIN, Math.min(MAX, v));
+
+    function apply() {
+        stage.style.zoom = level;
+        const lbl = toolbar && toolbar.querySelector('.zoom-level');
+        if (lbl) lbl.textContent = Math.round(level * 100) + '%';
     }
-    if (zoomInBtn) zoomInBtn.addEventListener('click', function () {
-        if (zoomLevel < 2) { zoomLevel += 0.1; updateZoom(); }
+    function setLevel(next, clientX, clientY) {
+        next = clamp(next);
+        if (Math.abs(next - level) < 0.001) return;
+        const rect = viewport.getBoundingClientRect();
+        const px = (clientX != null) ? clientX - rect.left : rect.width / 2;
+        const py = (clientY != null) ? clientY - rect.top : rect.height / 2;
+        const ratio = next / level;
+        const sl = viewport.scrollLeft, st = viewport.scrollTop;
+        level = next;
+        apply();
+        viewport.scrollLeft = (sl + px) * ratio - px;
+        viewport.scrollTop = (st + py) * ratio - py;
+    }
+    function fit() {
+        const naturalW = stage.getBoundingClientRect().width / level;
+        if (!naturalW) return;
+        level = clamp(Math.min(1, (viewport.clientWidth - 24) / naturalW));
+        apply();
+        viewport.scrollLeft = 0;
+        viewport.scrollTop = 0;
+    }
+
+    if (toolbar) {
+        const zin = toolbar.querySelector('.chart-zoom-in');
+        const zout = toolbar.querySelector('.chart-zoom-out');
+        const zreset = toolbar.querySelector('.chart-zoom-reset');
+        const zfit = toolbar.querySelector('.chart-zoom-fit');
+        if (zin) zin.addEventListener('click', () => setLevel(level + STEP));
+        if (zout) zout.addEventListener('click', () => setLevel(level - STEP));
+        if (zreset) zreset.addEventListener('click', () => { level = 1; apply(); viewport.scrollLeft = 0; viewport.scrollTop = 0; });
+        if (zfit) zfit.addEventListener('click', fit);
+    }
+
+    viewport.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) {
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+            setLevel(level * factor, e.clientX, e.clientY);
+        }
+    }, { passive: false });
+
+    let dragging = false, startX = 0, startY = 0, startScrollLeft = 0, startScrollTop = 0;
+    viewport.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.target.closest('a')) return;
+        dragging = true;
+        startX = e.clientX; startY = e.clientY;
+        startScrollLeft = viewport.scrollLeft; startScrollTop = viewport.scrollTop;
+        viewport.style.cursor = 'grabbing';
+        try { viewport.setPointerCapture(e.pointerId); } catch (err) {}
     });
-    if (zoomOutBtn) zoomOutBtn.addEventListener('click', function () {
-        if (zoomLevel > 0.5) { zoomLevel -= 0.1; updateZoom(); }
+    viewport.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        viewport.scrollLeft = startScrollLeft - (e.clientX - startX);
+        viewport.scrollTop = startScrollTop - (e.clientY - startY);
     });
+    const endDrag = () => { dragging = false; viewport.style.cursor = 'grab'; };
+    viewport.addEventListener('pointerup', endDrag);
+    viewport.addEventListener('pointercancel', endDrag);
+
+    apply();
+    return { fit: fit, setLevel: setLevel };
+}
+
+// 统一的 mermaid 图表挂载：工具条 + 可缩放可拖动的舞台
+function mountZoomableChart(container, mermaidCode, chartType, options) {
+    options = options || {};
+    const isEn = (localStorage.getItem('language') || 'zh') === 'en';
+    const T = isEn ? {
+        zin: 'Zoom in', zout: 'Zoom out', reset: 'Reset', fit: 'Fit',
+        hint: 'Ctrl + scroll to zoom · drag to pan', dl: 'Download',
+        typeA: 'Mind map', typeB: 'Flow chart', other: 'Chart',
+        failed: 'Chart failed to render', noMermaid: 'Mermaid library not loaded'
+    } : {
+        zin: '放大', zout: '缩小', reset: '重置', fit: '适应',
+        hint: 'Ctrl + 滚轮缩放 · 拖动平移', dl: '下载',
+        typeA: '思维导图', typeB: '流程图', other: '图表',
+        failed: '图表渲染失败', noMermaid: 'mermaid库未加载'
+    };
+    const btnStyle = 'padding:3px 9px;background:#fff;border:1px solid #ccc;border-radius:4px;cursor:pointer;font-size:12px;line-height:1.4;';
+    const typeName = chartType === 'A' ? T.typeA : chartType === 'B' ? T.typeB : T.other;
+    const maxHeight = options.maxHeight || '70vh';
+
+    container.innerHTML = '';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'chart-zoom-wrap';
+    wrap.style.cssText = 'position: relative;';
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'chart-zoom-toolbar';
+    toolbar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;padding:5px 8px;background:#f0f0f0;border-radius:5px;';
+    toolbar.innerHTML = `
+        <div style="display:flex;gap:5px;align-items:center;">
+            <button type="button" class="chart-zoom-out" style="${btnStyle}" title="${T.zout}">−</button>
+            <span class="zoom-level" style="font-size:12px;min-width:44px;text-align:center;display:inline-block;">100%</span>
+            <button type="button" class="chart-zoom-in" style="${btnStyle}" title="${T.zin}">+</button>
+            <button type="button" class="chart-zoom-reset" style="${btnStyle}">${T.reset}</button>
+            <button type="button" class="chart-zoom-fit" style="${btnStyle}">${T.fit}</button>
+            ${options.onDownload ? `<button type="button" class="chart-download" style="${btnStyle}">${options.downloadLabel || T.dl}</button>` : ''}
+        </div>
+        <span style="font-size:12px;color:#555;">${typeName} · <span style="color:#888;font-weight:400;">${T.hint}</span></span>
+    `;
+    wrap.appendChild(toolbar);
+
+    const viewport = document.createElement('div');
+    viewport.className = 'chart-zoom-viewport';
+    viewport.style.cssText = `overflow:auto;max-height:${maxHeight};border:1px solid #eee;border-radius:5px;padding:12px;background:#fff;cursor:grab;touch-action:pan-x pan-y;`;
+
+    const stage = document.createElement('div');
+    stage.className = 'chart-zoom-stage';
+    stage.style.cssText = 'transform-origin:0 0;display:inline-block;min-width:100%;';
+
+    const mermaidDiv = document.createElement('div');
+    mermaidDiv.className = 'mermaid';
+    mermaidDiv.style.cssText = 'padding:10px;background:#fff;font-size:14px;line-height:1.5;';
+    mermaidDiv.textContent = mermaidCode;
+    stage.appendChild(mermaidDiv);
+    viewport.appendChild(stage);
+    wrap.appendChild(viewport);
+    container.appendChild(wrap);
+
+    if (window.mermaid) {
+        try {
+            window.mermaid.init(undefined, mermaidDiv);
+        } catch (err) {
+            console.error('Mermaid渲染错误:', err);
+            mermaidDiv.innerHTML = `<p style="color:#dc3545;text-align:center;">${T.failed}: ${escapeHTML(err && err.message ? err.message : '')}</p>`;
+        }
+    } else {
+        mermaidDiv.innerHTML = `<p style="color:#dc3545;text-align:center;">${T.noMermaid}</p>`;
+    }
+
+    // 让 svg 使用自身 viewBox 尺寸，缩放时才有可放大的余地
+    const svg = mermaidDiv.querySelector('svg');
+    if (svg) {
+        const vb = svg.viewBox && svg.viewBox.baseVal;
+        svg.style.maxWidth = 'none';
+        svg.style.display = 'block';
+        svg.style.margin = '0 auto';
+        if (vb && vb.width && vb.height) {
+            svg.removeAttribute('width');
+            svg.removeAttribute('height');
+            svg.style.width = Math.round(vb.width) + 'px';
+            svg.style.height = Math.round(vb.height) + 'px';
+        }
+    }
+
+    const api = wireChartZoom(wrap);
+    if (api) api.fit();
+
+    if (options.onDownload) {
+        const dl = toolbar.querySelector('.chart-download');
+        if (dl) dl.addEventListener('click', function () { options.onDownload(); });
+    }
+    return wrap;
 }
 
 function downloadChart(container, chartType) {
@@ -6190,7 +6328,22 @@ function showFullScreenInterpretation(originalContent, interpretation, chartsDat
     // 根据是否有PDF文件来决定显示方式
     if (AppState.currentPDFUrl) {
         // 直接使用PDF URL创建新的PDF查看器，中间没有空格
-        leftPanel.innerHTML = '<h2 style="color: #007bff; margin-bottom: 0;">原文内容</h2><div id="original-content" style="border: 1px solid #ddd; border-radius: 5px; overflow: hidden; height: calc(100vh - 100px);"><iframe src="'+AppState.currentPDFUrl+'" style="width: 100%; height: 100%; border: none;"></iframe></div>';
+        // 内嵌 iframe 里的 PDF 查看器没有批注工具条，标注/高亮需要交给浏览器原生查看器（新标签页打开）
+        const modalIsEn = (localStorage.getItem('language') || 'zh') === 'en';
+        const openNativeLabel = modalIsEn ? 'Open in new tab (annotate / highlight)' : '新标签打开（可标注 / 高亮）';
+        const openNativeHint = modalIsEn ? 'Annotations and highlights work in the browser PDF viewer' : '标注、高亮请在浏览器原生 PDF 查看器中进行';
+        leftPanel.innerHTML = `
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px;">
+                <h2 style="color: #007bff; margin: 0;">${modalIsEn ? 'Original paper' : '原文内容'}</h2>
+                <button id="modal-open-pdf-native" type="button" title="${openNativeHint}" style="background: #007bff; color: #fff; border: none; border-radius: 5px; padding: 6px 12px; font-size: 13px; cursor: pointer; white-space: nowrap;">${openNativeLabel}</button>
+            </div>
+            <div id="original-content" style="border: 1px solid #ddd; border-radius: 5px; overflow: hidden; height: calc(100vh - 110px);"><iframe src="${AppState.currentPDFUrl}" style="width: 100%; height: 100%; border: none;"></iframe></div>`;
+        const modalOpenPdfBtn = leftPanel.querySelector('#modal-open-pdf-native');
+        if (modalOpenPdfBtn) {
+            modalOpenPdfBtn.addEventListener('click', () => {
+                window.open(AppState.currentPDFUrl, '_blank');
+            });
+        }
     } else {
         // 显示文本内容
         leftPanel.innerHTML = `
@@ -6404,30 +6557,13 @@ function displayChartsForFullScreen(chartsData) {
             contentContainer.innerHTML = purifyHTML(htmlContent);
             chartContainer.appendChild(contentContainer);
         } else {
-            // 其他图表类型，使用mermaid
-            const mermaidDiv = document.createElement('div');
-            mermaidDiv.className = 'mermaid';
-            // 处理markdown格式的mermaid代码块
+            // 其他图表类型，使用mermaid（统一挂载缩放舞台）
             let mermaidCode = chartData;
             const mermaidMatch = chartData.match(/```mermaid[\s\S]*?```/);
             if (mermaidMatch) {
                 mermaidCode = mermaidMatch[0].replace(/```mermaid\n?/, '').replace(/```$/, '').trim();
             }
-            mermaidDiv.textContent = mermaidCode;
-            chartContainer.appendChild(mermaidDiv);
-            
-            // 尝试渲染mermaid图表
-            if (window.mermaid) {
-                try {
-                    window.mermaid.init(undefined, mermaidDiv);
-                } catch (err) {
-                    console.error(`渲染图表 ${chartType} 失败:`, err);
-                    chartContainer.innerHTML = `<p style="color: #dc3545; text-align: center;">图表渲染失败</p>`;
-                }
-            } else {
-                console.error('mermaid库未加载');
-                chartContainer.innerHTML = `<p style="color: #dc3545; text-align: center;">mermaid库未加载</p>`;
-            }
+            mountZoomableChart(chartContainer, mermaidCode, chartType);
         }
         
         // 组装图表区域
@@ -6557,36 +6693,14 @@ function zoomChart(chartType, chartTitle, button) {
         contentContainer.innerHTML = purifyHTML(htmlContent);
         chartContainer.appendChild(contentContainer);
     } else {
-        // 其他图表类型，使用mermaid
-        const mermaidDiv = document.createElement('div');
-        mermaidDiv.className = 'mermaid';
-        // 处理markdown格式的mermaid代码块
+        // 其他图表类型，使用mermaid（放大弹窗内同样支持缩放）
         let mermaidCode = chartData;
         const mermaidMatch = chartData.match(/```mermaid[\s\S]*?```/);
         if (mermaidMatch) {
             mermaidCode = mermaidMatch[0].replace(/```mermaid\n?/, '').replace(/```$/, '').trim();
         }
-        mermaidDiv.textContent = mermaidCode;
-        chartContainer.appendChild(mermaidDiv);
-        
-        // 尝试渲染mermaid图表
-        if (window.mermaid) {
-            try {
-                window.mermaid.init(undefined, mermaidDiv);
-                // 为渲染后的图表添加缩放样式
-                const svgElement = mermaidDiv.querySelector('svg');
-                if (svgElement) {
-                    svgElement.style.maxWidth = '100%';
-                    svgElement.style.height = 'auto';
-                }
-            } catch (err) {
-                console.error(`渲染放大图表 ${chartType} 失败:`, err);
-                chartContainer.innerHTML = `<p style="color: #dc3545; text-align: center; font-size: 16px;">图表渲染失败</p>`;
-            }
-        } else {
-            console.error('mermaid库未加载');
-            chartContainer.innerHTML = `<p style="color: #dc3545; text-align: center; font-size: 16px;">mermaid库未加载</p>`;
-        }
+        chartContainer.style.cssText = 'background:white;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,0.1);padding:16px;width:86vw;max-width:1400px;';
+        mountZoomableChart(chartContainer, mermaidCode, chartType, { maxHeight: '70vh' });
     }
     
     content.appendChild(chartContainer);
@@ -6881,59 +6995,7 @@ async function generatePaperChartsForFullScreen(originalContent, interpretation)
                                 } else {
                                     // 对于其他类型，使用mermaid渲染
                                     try {
-                                        // 创建图表控制工具栏
-                                        const toolbar = document.createElement('div');
-                                        toolbar.style.cssText = `
-                                            display: flex;
-                                            justify-content: space-between;
-                                            align-items: center;
-                                            margin-bottom: 10px;
-                                            padding: 5px 10px;
-                                            background: #f0f0f0;
-                                            border-radius: 5px;
-                                        `;
-                                        toolbar.innerHTML = `
-                                            <div style="display: flex; gap: 5px;">
-                                                <button class="chart-zoom-in" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" title="放大">+</button>
-                                                <button class="chart-zoom-out" style="padding: 3px 8px; background: #e0e0e0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" title="缩小">−</button>
-                                                <span class="zoom-level" style="font-size: 12px;">100%</span>
-                                            </div>
-                                            <div style="font-size: 12px; color: #666;">
-                                                图表类型: ${chartType === 'A' ? '思维导图' : chartType === 'B' ? '流程图' : '统计图'}
-                                            </div>
-                                        `;
-                                        chartContainer.appendChild(toolbar);
-
-                                        // 创建缩放容器
-                                        const zoomContainer = document.createElement('div');
-                                        zoomContainer.className = 'zoom-container';
-                                        zoomContainer.style.cssText = `
-                                            transform-origin: top left;
-                                            transition: transform 0.3s ease;
-                                            transform: scale(1);
-                                            min-width: max-content;
-                                        `;
-
-                                        // 创建mermaid图表容器
-                                        const mermaidContainer = document.createElement('div');
-                                        mermaidContainer.className = 'mermaid';
-                                        mermaidContainer.style.cssText = `
-                                            font-size: 14px;
-                                            line-height: 1.5;
-                                            overflow-x: auto;
-                                            padding: 20px;
-                                            background: white;
-                                            border-radius: 5px;
-                                        `;
-                                        mermaidContainer.textContent = mermaidCode;
-                                        zoomContainer.appendChild(mermaidContainer);
-                                        chartContainer.appendChild(zoomContainer);
-
-                                        // 初始化mermaid
-                                        if (window.mermaid) {
-                                            window.mermaid.init(undefined, mermaidContainer);
-                                        }
-                                        attachMermaidZoom(toolbar, zoomContainer);
+                                        mountZoomableChart(chartContainer, mermaidCode, chartType);
                                     } catch (mermaidError) {
                                         console.error('Mermaid渲染错误:', mermaidError);
                                         chartContainer.innerHTML = `<p style="color: #dc3545;">图表渲染失败: ${mermaidError.message}</p>`;

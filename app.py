@@ -708,6 +708,7 @@ f) When interpreting, sentences should not be lengthy, requiring short and clear
 g) The final output content should be divided into: Paper-related key words(3 of them, in both Chiense and English), Paper Content Explanation (need to interpret the corresponding paper content through each paragraph of the paper, one paragraph of the paper corresponds to one paragraph of the interpretation part, and the interpretaion style should follow the user's choice in the reading behavior settings), Terminology Interpretation Part (the term itself should be in both English and Chiense, do not be brief, explain more difficult terms, no limit on the number), Self-test Questions (need to be high-quality and in-depth, not just stay on the relevant concept questions, to ensure that users have a thorough understanding of the paper, first give the questions, then give the corresponding answers in the following part, and then provide pieces of the original paper as the evidence to the answer ), Post-reading Thinking Questions (need to be high-quality and relevant), Extended Learning Suggestions (connect with the user's learning style), Related Paper Recommendations (give paper title + corresponding link url format).
 h) The generated interpretation content should be in Chinese. (If the user's web language is set to English, the interpretation output is in English)
 i) The end of the interpretation must have a reference: 解读内容由DeepSeek AI生成，仅供参考
+j) Use lightweight Markdown only: main section headings start with "## ", sub-headings start with "### "; never use "####" or deeper levels, and never leave raw # marks inside body text. Use **bold** for key terms and "- " for bullet points. Do not output HTML tags or code fences.
 
 User Reading Habits:
 {reading_habits_context}
@@ -733,6 +734,7 @@ f) 解读时，句子不能冗长，要求简短、清晰。尽可能逻辑清�
 g) 最终输出的内容要分为论文核心关键词（3个，中文和英文都要有）论文内容解说（需要通过论文的每一段，对对应的论文内容进行解读，论文的一段对应解读部分的一段，解读风格需要参照阅读习惯设置部分）、术语解读部分（术语本身中英文都要有，术语解读不要简短，多解释一些高难度术语，个数没有限制）、自测小问题（需要高质量有深度，不能只停留在相关概念的提问，要尽可能确保用户对论文有透彻的理解，先给出问题，然后在下面的部分给出对应的答案，对应答案部分需要给出原文对应文段证据）、读后思考问题（需要高质量，关联）、拓展学习建议（联系用户的学习方式）、相关论文推荐（给出论文标题+对应链接url形式）。
 h) 生成的解读内容需要是中文。（如果用户网页语言设置为英文，解读输出为英文）
 i) 解读的末尾必须有参考字样：解读内容由DeepSeek AI生成，仅供参考
+j) 排版只使用精简的 Markdown：一级小标题统一写成“## 标题”，其下的二级小标题写成“### 标题”，不要使用四级及以上标题（####），也不要在正文里裸露 # 符号；关键名词用 **加粗**，列表用“- ”，不要输出 HTML 标签或代码块围栏。
 
 用户阅读习惯：
 {reading_habits_context}
