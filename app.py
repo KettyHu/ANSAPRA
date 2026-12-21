@@ -1962,12 +1962,23 @@ def debug_ai():
     if key:
         masked = (key[:4] + '…' + key[-4:]) if len(key) > 12 else 'configured'
 
-    probe = {'reachable': False, 'latency_ms': None, 'status': None, 'error': None}
+    # 免费校验：GET /v1/models 带 Authorization，能验证密钥有效性且不计费。
+    # 注意不能用裸 GET https://api.deepseek.com/ 做探针——该地址对任何未带鉴权的
+    # 请求都返回 401，会被误读成"密钥失效"。
+    probe = {'reachable': False, 'latency_ms': None, 'status': None, 'error': None, 'models': None}
     t0 = time.time()
     try:
-        r = requests.get('https://api.deepseek.com/', timeout=(6, 6))
+        headers = {'Authorization': 'Bearer ' + key} if key else {}
+        r = requests.get('https://api.deepseek.com/v1/models', headers=headers, timeout=(6, 12))
         probe['reachable'] = True
         probe['status'] = r.status_code
+        if r.status_code == 401:
+            probe['error'] = 'AI 密钥无效或已过期（401）'
+        elif r.status_code == 200:
+            try:
+                probe['models'] = [m.get('id') for m in r.json().get('data', [])][:8]
+            except ValueError:
+                probe['models'] = []
     except requests.exceptions.RequestException as e:
         probe['error'] = _describe_ai_error(e)
     probe['latency_ms'] = round((time.time() - t0) * 1000)
