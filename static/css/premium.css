@@ -2934,15 +2934,18 @@ body #intro-page .figure-poster figcaption {
 body #instructions-page .figure-workflow {
     margin: 0 0 26px;
     padding: 0;
-    overflow-x: auto;
+    overflow: hidden;
 }
-body #instructions-page .figure-workflow a { display: block; }
+body #instructions-page .figure-workflow a { display: block; cursor: zoom-in; }
+/* 2.2.16: 流程长图按内容宽度缩放（原先是 width:auto + min-width:1100px，
+   7475px 原图会被原尺寸渲染并撑爆页面）；点击可打开原图 */
 body #instructions-page .figure-workflow img {
     display: block;
-    width: auto;
-    min-width: 1100px;
-    max-width: none;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
     height: auto;
+    margin: 0 auto;
     border: 1px solid var(--line);
     border-radius: 8px;
 }

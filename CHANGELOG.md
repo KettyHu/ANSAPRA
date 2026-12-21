@@ -3,6 +3,14 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.16] — 2026-12-21
+
+### Fixed
+- **Workflow diagram on the Instructions page no longer overflows.** The two diagrams (`ansapra-workflow-zh.png` 7475px wide, `ansapra-workflow-en.png` 10655px wide) were rendered at natural size because of `width: auto; min-width: 1100px; max-width: none`, so only a cropped slice of the flow was visible. They now scale to the content width (`width: 100%; min-width: 0; max-width: 100%; height: auto`), with the figure clipping overflow and the image linked to the full-resolution original (cursor: zoom-in) for anyone who wants to read it up close.
+- **"下载 PDF / Download PDF" always downloads a real PDF file — never opens the print dialog.** When the server-side exporter is unavailable (the production ECS Python environment returns `501 pdf_engine_unavailable` because PyMuPDF Story is missing), `downloadResult()` now falls back to a bundled browser-side renderer (`static/js/vendor/html2pdf.bundle.min.js`, html2canvas + jsPDF, lazy-loaded on first use) that lays the interpretation out on A4 with the same typography and triggers a file download named `解读结果_<date>.pdf` / `ANSAPRA_Interpretation_<date>.pdf`. Canvas scale drops to 1 for very long documents to stay under browser canvas size limits. The print-window fallback is removed entirely; the separate "打印 / Print" button keeps its own print entry.
+- File size of the client library: `static/js/vendor/html2pdf.bundle.min.js` (~885 KB, served locally, no CDN dependency).
+- Cache busters: `premium.css?v=145`, `main.js?v=149`.
+
 ## [2.2.15] — 2026-12-21
 
 ### Fixed

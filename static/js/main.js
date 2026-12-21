@@ -3718,7 +3718,76 @@ function getInterpretationExportHTML() {
     return clone.innerHTML;
 }
 
-// 下载 = 直接生成 PDF 文件并触发浏览器下载（不再走打印对话框，也不再下载 txt）
+// 懒加载本地打包的 html2pdf（html2canvas + jsPDF），服务器 PDF 引擎不可用时在浏览器端生成 PDF
+function loadHtml2PdfLib() {
+    if (window.html2pdf) return Promise.resolve(window.html2pdf);
+    if (window.__html2pdfPromise) return window.__html2pdfPromise;
+    window.__html2pdfPromise = new Promise(function (resolve, reject) {
+        const s = document.createElement('script');
+        s.src = '/static/js/vendor/html2pdf.bundle.min.js?v=1';
+        s.async = true;
+        s.onload = function () {
+            if (window.html2pdf) resolve(window.html2pdf);
+            else { window.__html2pdfPromise = null; reject(new Error('html2pdf unavailable')); }
+        };
+        s.onerror = function () { window.__html2pdfPromise = null; reject(new Error('failed to load html2pdf')); };
+        document.head.appendChild(s);
+    });
+    return window.__html2pdfPromise;
+}
+
+// 浏览器端兜底：把解读正文渲染成 A4 PDF 并直接下载（不弹打印窗口）
+async function clientSidePdfDownload(filename) {
+    const lib = await loadHtml2PdfLib();
+    const isEn = (localStorage.getItem('language') || 'zh') === 'en';
+    const heading = isEn ? 'Paper Interpretation' : '论文解读结果';
+    const meta = (isEn ? 'Generated: ' : '生成时间：') + new Date().toLocaleString();
+    const holder = document.createElement('div');
+    holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#ffffff;color:#1a1a1a;z-index:-1;';
+    holder.innerHTML =
+        '<div class="pdf-doc" style="box-sizing:border-box;width:794px;background:#ffffff;color:#1a1a1a;' +
+        'font-family:\'Microsoft YaHei\',\'PingFang SC\',\'Noto Sans CJK SC\',\'Source Han Sans SC\',\'SimSun\',sans-serif;' +
+        'font-size:13.5px;line-height:1.75;padding:2px 0;">' +
+        '<div style="border-bottom:1px solid #d8d8d8;padding-bottom:10px;margin-bottom:14px;">' +
+        '<h1 style="font-size:22px;margin:0 0 6px;color:#0f4c43;line-height:1.4;">' + heading + '</h1>' +
+        '<div style="font-size:11px;color:#777;">' + meta + '</div></div>' +
+        '<div class="pdf-body">' + getInterpretationExportHTML() + '</div></div>';
+    const style = document.createElement('style');
+    style.textContent =
+        '.pdf-body h1,.pdf-body h2{font-size:17px;margin:16px 0 6px;color:#0f4c43;line-height:1.5;}' +
+        '.pdf-body h3{font-size:15px;margin:14px 0 5px;color:#0f4c43;line-height:1.5;}' +
+        '.pdf-body h4,.pdf-body h5,.pdf-body h6{font-size:14px;margin:12px 0 4px;color:#0f4c43;line-height:1.5;}' +
+        '.pdf-body p{margin:6px 0;}' +
+        '.pdf-body ul,.pdf-body ol{margin:6px 0 8px 22px;padding-left:0;}' +
+        '.pdf-body li{margin:3px 0;}' +
+        '.pdf-body blockquote{margin:8px 0;padding:4px 12px;border-left:3px solid #b9c2bd;color:#444;}' +
+        '.pdf-body pre{background:#f5f6f7;padding:8px 10px;border-radius:4px;white-space:pre-wrap;word-break:break-word;font-size:12px;}' +
+        '.pdf-body code{font-family:Consolas,"Courier New",monospace;font-size:12px;background:#f3f4f6;}' +
+        '.pdf-body table{border-collapse:collapse;width:100%;}' +
+        '.pdf-body th,.pdf-body td{border:1px solid #ccc;padding:4px 6px;font-size:12.5px;}' +
+        '.pdf-body a{color:#0b57d0;text-decoration:underline;word-break:break-all;}' +
+        '.pdf-body .glossary-section h3{color:#b3261e;}';
+    holder.appendChild(style);
+    document.body.appendChild(holder);
+    try {
+        // 超长解读时降低倍率，避免 html2canvas 画布超过浏览器单边高度上限而失败
+        const docHeight = holder.querySelector('.pdf-doc').scrollHeight || 0;
+        const canvasScale = docHeight * 2 > 30000 ? 1 : 2;
+        await lib().set({
+            margin: [14, 13, 14, 13],
+            filename: filename,
+            image: { type: 'jpeg', quality: 0.95 },
+            html2canvas: { scale: canvasScale, useCORS: true, backgroundColor: '#ffffff', logging: false },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
+            pagebreak: { mode: ['css', 'legacy'], avoid: ['h1', 'h2', 'h3', 'h4', 'tr', 'li', 'blockquote'] }
+        }).from(holder.querySelector('.pdf-doc')).save();
+    } finally {
+        holder.remove();
+        style.remove();
+    }
+}
+
+// 下载 = 直接生成 PDF 文件并触发浏览器下载（服务器引擎优先，失败则浏览器端生成，绝不弹打印窗口，也不再下载 txt）
 async function downloadResult(button) {
     if (AppState.isExportingPDF) return;
     const btn = (button && button.tagName === 'BUTTON')
@@ -3726,47 +3795,52 @@ async function downloadResult(button) {
         : document.querySelector('.result-actions button[data-i18n="download"]');
     const prevText = btn ? btn.textContent : '';
     const isEn = (localStorage.getItem('language') || 'zh') === 'en';
+    const stamp = new Date().toISOString().slice(0, 10);
+    const filename = (isEn ? 'ANSAPRA_Interpretation_' : '解读结果_') + stamp + '.pdf';
     AppState.isExportingPDF = true;
     if (btn) {
         btn.disabled = true;
         btn.textContent = isEn ? 'Generating PDF...' : '正在生成 PDF...';
     }
     try {
-        const resp = await fetch('/api/export-pdf', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ html: getInterpretationExportHTML(), lang: isEn ? 'en' : 'zh' })
-        });
-        if (!resp.ok) {
-            let info = {};
-            try { info = await resp.json(); } catch (e) { /* 非 JSON 错误体 */ }
-            const err = new Error(info.message || ('HTTP ' + resp.status));
-            err.code = info.code || '';
-            throw err;
+        let blob = null;
+        try {
+            const resp = await fetch('/api/export-pdf', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ html: getInterpretationExportHTML(), lang: isEn ? 'en' : 'zh' })
+            });
+            if (!resp.ok) {
+                let info = {};
+                try { info = await resp.json(); } catch (e) { /* 非 JSON 错误体 */ }
+                const err = new Error(info.message || ('HTTP ' + resp.status));
+                err.code = info.code || '';
+                throw err;
+            }
+            blob = await resp.blob();
+            if (!blob || blob.size < 500) throw new Error('generated PDF is empty');
+        } catch (serverErr) {
+            console.warn('服务器导出 PDF 不可用，改用浏览器端生成:', serverErr);
+            blob = null;
         }
-        const blob = await resp.blob();
-        if (!blob || blob.size < 500) throw new Error('generated PDF is empty');
-        const stamp = new Date().toISOString().slice(0, 10);
-        const filename = (isEn ? 'ANSAPRA_Interpretation_' : '解读结果_') + stamp + '.pdf';
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.style.display = 'none';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+        if (blob) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+        } else {
+            await clientSidePdfDownload(filename);
+        }
         showNotification(isEn ? 'PDF downloaded' : 'PDF 已开始下载', 'success');
     } catch (e) {
         console.error('导出 PDF 失败:', e);
-        if (e && e.code === 'pdf_engine_unavailable') {
-            showNotification(isEn ? 'Server PDF engine unavailable, opening print dialog as fallback' : '服务器 PDF 组件不可用，已打开打印窗口，请选择「另存为 PDF」', 'warning');
-            openInterpretationPrintWindow();
-        } else {
-            showNotification((isEn ? 'PDF export failed: ' : 'PDF 导出失败：') + (e && e.message ? e.message : ''), 'error');
-        }
+        showNotification((isEn ? 'PDF export failed: ' : 'PDF 导出失败：') + (e && e.message ? e.message : ''), 'error');
     } finally {
         AppState.isExportingPDF = false;
         if (btn) {
