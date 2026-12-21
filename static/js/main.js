@@ -7740,3 +7740,12 @@ function sendAIChatMessageToAI(message, originalContent, interpretation) {
         showAIChatMessage('ai', '网络错误，请稍后重试。');
     });
 }
+
+// PWA: register the service worker so ANSAPRA can be installed to the home screen
+if ('serviceWorker' in navigator && window.isSecureContext) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(err => {
+            console.warn('Service worker registration failed:', err);
+        });
+    });
+}

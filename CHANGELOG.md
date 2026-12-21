@@ -3,6 +3,26 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.11] — 2026-12-21
+
+Adaptive reading agent 2.2 release: fixes the interpretation window, makes ANSAPRA installable as an app, and ships an Android APK on this release page.
+
+### Added
+- **Installable PWA**: `/manifest.webmanifest` (site name, bee icon set, shortcuts) and a root-scoped service worker (`/sw.js`) with an `/offline` fallback page, so ansapra.com can be added to the home screen from Chrome / Edge / Safari.
+- **Android app (Capacitor 6 wrapper, `mobile/`)**: loads https://ansapra.com in a native WebView with the bee launcher icon and splash screen. A GitHub Actions workflow builds `app-debug.apk` on every `v*` tag and attaches it to the release.
+- **Introduction page** now explains the algorithm behind the interpretation (five-dimension ability vector, 2PL difficulty, Elo-style update, Bayesian Knowledge Tracing, 21-day forgetting curve, ZPD bandit + LinUCB selection) with the project poster and bilingual workflow diagrams.
+
+### Fixed
+- **`##` Markdown marks are rendered** instead of showing raw: the interpretation, the AI chat bubbles and the downloaded/printed PDF all share one `markdownToHTML()` renderer (headings, bold, lists, code, tables).
+- **Mind map can be zoomed and panned like a web page**: toolbar buttons, Ctrl + mouse wheel, drag-to-pan, and auto-fit, for both SVG and Mermaid diagrams.
+- **Original PDF can be annotated and highlighted again**: the text view now offers "Open in new tab" so the browser's built-in PDF viewer provides its full annotation toolbar (the embedded iframe cannot show it).
+- **`下载` returns a clean PDF, not a TXT file**, built from a single-column A4 print layout with PT typography and system CJK fallback fonts.
+- **Original-paper column no longer collapses** into a thin strip; both result columns keep a measured 1:1 width with safe word wrapping.
+- **Reading typography reaches every surface**: font family and size from the reading settings now apply to the settings page, the interpretation modal and the AI chat bubble.
+
+### Changed
+- `/api/debug/ai` now probes `GET /v1/models` with the configured Bearer key (anonymous 401 on `/` was a false alarm).
+- Root `CHANGELOG.md` stays the single source for release notes.
 ## [1.2.1] — 2026-11-30
 
 Hotfix for the `500 Internal Server Error` that appeared right after the 1.2.0 files were uploaded.

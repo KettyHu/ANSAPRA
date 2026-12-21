@@ -2116,6 +2116,37 @@ def favicon():
     return send_from_directory(favicon_dir, 'favicon.png', mimetype='image/png')
 
 
+@app.route('/manifest.webmanifest')
+def web_manifest():
+    """PWA manifest (served at root so install prompts recognise the app)."""
+    return send_from_directory(app.static_folder, 'manifest.json', mimetype='application/manifest+json')
+
+
+@app.route('/offline')
+def offline_page():
+    """Offline fallback shown by the service worker when the network is down."""
+    html = """<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>ANSAPRA · 离线</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+background:#faf9f5;color:#1f2a24;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.box{max-width:420px;padding:32px;text-align:center}.box img{width:96px;height:96px}
+h1{font-size:20px;margin:16px 0 8px}p{font-size:15px;line-height:1.6;color:#55635a}
+button{margin-top:20px;padding:10px 22px;border:0;border-radius:999px;background:#0f4c43;color:#fff;font-size:15px;cursor:pointer}</style>
+</head><body><div class="box"><img src="/static/img/pwa/icon-192.png" alt="ANSAPRA">
+<h1>暂时离线</h1><p>请检查网络连接后重试。<br>Offline — check your connection and try again.</p>
+<button onclick="location.reload()">重试 · Retry</button></div></body></html>"""
+    return app.response_class(html, mimetype='text/html')
+
+
+@app.route('/sw.js')
+def service_worker():
+    """Service worker at root scope, required for installability."""
+    resp = send_from_directory(app.static_folder, 'sw.js', mimetype='application/javascript')
+    resp.headers['Service-Worker-Allowed'] = '/'
+    resp.headers['Cache-Control'] = 'no-cache'
+    return resp
+
+
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5002))
     app.run(host='0.0.0.0', port=port, debug=os.environ.get('FLASK_DEBUG') == '1')

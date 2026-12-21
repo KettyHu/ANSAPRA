@@ -1,0 +1,112 @@
+name: Release Extras
+
+# Attaches extra downloadables to the Release that is created by release.yml:
+#   - ANSAPRA-<tag>-debug.apk     (Capacitor Android build of mobile/)
+#   - ANSAPRA-<tag>-media-kit.zip (poster, workflow diagrams, logo)
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+*"
+
+permissions:
+  contents: write
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Install Capacitor and sync Android project
+        working-directory: mobile
+        run: |
+          npm ci --no-audit --no-fund
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: mobile/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --stacktrace --no-daemon
+
+      - name: Collect APK
+        run: |
+          mkdir -p dist
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk \
+             "dist/ANSAPRA-${GITHUB_REF_NAME}-debug.apk"
+          ls -lh dist
+
+      - name: Wait for the Release to exist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}")
+            if [ "$code" = "200" ]; then echo "release ready"; exit 0; fi
+            echo "release not ready yet (HTTP $code), retrying..."
+            sleep 10
+          done
+          echo "Release still missing; action-gh-release will create it."
+
+      - name: Upload APK to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: dist/*.apk
+          fail_on_unmatched_files: true
+
+  media-kit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build media kit archive
+        run: |
+          mkdir -p dist/media-kit
+          cp docs/media-kit/ANSAPRA-logo.png dist/media-kit/
+          cp static/img/ansapra-poster.jpg dist/media-kit/ANSAPRA-poster.jpg
+          cp static/img/ansapra-workflow-zh.png dist/media-kit/ANSAPRA-workflow-zh.png
+          cp static/img/ansapra-workflow-en.png dist/media-kit/ANSAPRA-workflow-en.png
+          (cd dist && zip -r -9 "ANSAPRA-${GITHUB_REF_NAME}-media-kit.zip" media-kit)
+          ls -lh dist
+
+      - name: Wait for the Release to exist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}")
+            if [ "$code" = "200" ]; then echo "release ready"; exit 0; fi
+            echo "release not ready yet (HTTP $code), retrying..."
+            sleep 10
+          done
+          echo "Release still missing; action-gh-release will create it."
+
+      - name: Upload media kit to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: dist/*.zip
+          fail_on_unmatched_files: true

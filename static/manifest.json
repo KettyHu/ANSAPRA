@@ -1,0 +1,33 @@
+{
+  "name": "ANSAPRA · 高中生自然科学论文自适应阅读智能体",
+  "short_name": "ANSAPRA",
+  "description": "Adaptive reading agent for high-school natural science papers: AI paper interpretation, mind maps and an adaptive reading plan.",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#faf9f5",
+  "theme_color": "#0f4c43",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "/static/img/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/img/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/img/pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "论文解读",
+      "short_name": "解读",
+      "url": "/#interpretation",
+      "icons": [{ "src": "/static/img/pwa/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "使用指南",
+      "short_name": "指南",
+      "url": "/#instructions",
+      "icons": [{ "src": "/static/img/pwa/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

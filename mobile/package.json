@@ -1,0 +1,16 @@
+{
+  "name": "ansapra-mobile",
+  "version": "2.2.11",
+  "private": true,
+  "description": "ANSAPRA Android wrapper (Capacitor shell that opens https://ansapra.com)",
+  "scripts": {
+    "sync": "cap sync android",
+    "open": "cap open android"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@capacitor/android": "6.2.4",
+    "@capacitor/cli": "6.2.4",
+    "@capacitor/core": "6.2.4"
+  }
+}

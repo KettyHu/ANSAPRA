@@ -1,0 +1,19 @@
+{
+  "appId": "com.ansapra.app",
+  "appName": "ANSAPRA",
+  "webDir": "www",
+  "server": {
+    "url": "https://ansapra.com",
+    "androidScheme": "https",
+    "cleartext": false,
+    "allowNavigation": [
+      "ansapra.com",
+      "www.ansapra.com",
+      "accounts.google.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#faf9f5"
+  }
+}
