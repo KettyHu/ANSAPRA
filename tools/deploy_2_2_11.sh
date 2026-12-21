@@ -40,6 +40,7 @@ kill -HUP $(cat uwsgi.pid)
 sleep 2
 echo "--- verify"
 grep -c 'markdownToHTML' static/js/main.js
-grep -o 'main.js?v=144' templates/index.html
+grep -o 'v=144' templates/index.html
+ls -l static/sw.js static/manifest.json static/img/pwa
 tail -n 4 /www/wwwlogs/python/ansapra/uwsgi.log
 echo "DONE 2.2.11 deployed"
