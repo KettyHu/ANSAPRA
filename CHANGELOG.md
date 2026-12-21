@@ -3,6 +3,13 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.17] — 2026-12-21
+
+### Added
+- **Project guide cards at the bottom of the Introduction page.** A new "More projects & open source" block links out to three destinations in new tabs: **SciPop** (classroom social-media toolkit, live site `https://kettyhu.github.io/SciPop/`), the author's **GitHub profile** (`https://github.com/KettyHu`) and the **ANSAPRA repository** (`https://github.com/KettyHu/ANSAPRA`). Each card shows an icon, a short bilingual description and its URL, with hover/focus states and a single-column layout below 900px.
+- Bilingual translation keys (`explore-*`) added to `static/lang/translations.json`; `language.js` now requests `translations.json?v=139`.
+- Cache busters: `premium.css?v=146`, `language.js?v=139`.
+
 ## [2.2.16] — 2026-12-21
 
 ### Fixed

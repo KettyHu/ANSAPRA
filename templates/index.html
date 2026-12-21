@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#FAF9F5">
     <title>ANSAPRA - 高中生自然科学论文自适应阅读智能体</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=133">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}?v=145">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}?v=146">
     <!-- PDF.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <!-- Adobe PDF Embed API -->
@@ -300,6 +300,59 @@
                         <p data-i18n="nature-science-paragraph-2">Nature 1869年创刊，现由Springer Nature出版，涵盖多学科前沿研究并发布即时评述；Science 1880年创刊，由美国科学促进会（AAAS）出版，同样以同行评审的原创论文与跨学科综述引领科研方向。</p>
                         <p data-i18n="nature-science-paragraph-3">两者均被Web of Science列为顶刊，影响因子常年逾50，是全球科学家获取与发布最新科学发现的核心平台。</p>
                     </div>
+
+                    <div class="content-section explore-section" id="explore-projects">
+                        <div class="explore-head">
+                            <span class="explore-eyebrow" data-i18n="explore-eyebrow">继续探索</span>
+                            <h3 data-i18n="explore-title">更多项目与开源主页</h3>
+                            <p class="explore-sub" data-i18n="explore-sub">ANSAPRA 之外，团队还在做科学传播与跨学科学习工具。欢迎顺着下面的入口继续逛。</p>
+                        </div>
+                        <div class="explore-grid">
+                            <a class="explore-card explore-card-featured" href="https://kettyhu.github.io/SciPop/" target="_blank" rel="noopener noreferrer">
+                                <span class="explore-card-top">
+                                    <span class="explore-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-6v14L3 13v-2Z"/><path d="M11.6 16.4 13 21H8l-1.4-6"/></svg>
+                                    </span>
+                                    <span class="explore-go" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+                                    </span>
+                                </span>
+                                <span class="explore-tag" data-i18n="explore-scipop-tag">课堂社媒创作工具</span>
+                                <span class="explore-name">SciPop</span>
+                                <span class="explore-desc" data-i18n="explore-scipop-desc">把一节课变成公众号推文、小红书图文与完整发布包，面向课堂的科学传播工作流。</span>
+                                <span class="explore-url">kettyhu.github.io/SciPop</span>
+                            </a>
+                            <a class="explore-card" href="https://github.com/KettyHu" target="_blank" rel="noopener noreferrer">
+                                <span class="explore-card-top">
+                                    <span class="explore-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                                    </span>
+                                    <span class="explore-go" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+                                    </span>
+                                </span>
+                                <span class="explore-tag" data-i18n="explore-github-tag">代码与开源项目</span>
+                                <span class="explore-name">GitHub · KettyHu</span>
+                                <span class="explore-desc" data-i18n="explore-github-desc">查看作者的所有公开仓库、更新记录与正在进行的项目。</span>
+                                <span class="explore-url">github.com/KettyHu</span>
+                            </a>
+                            <a class="explore-card" href="https://github.com/KettyHu/ANSAPRA" target="_blank" rel="noopener noreferrer">
+                                <span class="explore-card-top">
+                                    <span class="explore-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v16H4.5A2.5 2.5 0 0 0 2 21.5v-16Z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v16h7.5A2.5 2.5 0 0 1 22 21.5v-16Z"/></svg>
+                                    </span>
+                                    <span class="explore-go" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+                                    </span>
+                                </span>
+                                <span class="explore-tag" data-i18n="explore-ansapra-tag">本项目 · 开源</span>
+                                <span class="explore-name">ANSAPRA</span>
+                                <span class="explore-desc" data-i18n="explore-ansapra-desc">阅读 ANSAPRA 的完整代码、部署说明与更新日志，欢迎 Star 与反馈。</span>
+                                <span class="explore-url">github.com/KettyHu/ANSAPRA</span>
+                            </a>
+                        </div>
+                        <p class="explore-footnote" data-i18n="explore-footnote">所有项目均公开在 GitHub · 点击卡片在新标签页打开</p>
+                    </div>
                 </div>
             </section>
 
@@ -554,7 +607,7 @@
     <script src="{{ url_for('static', filename='js/reading-typography.js') }}?v=2"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}?v=149"></script>
     <script src="{{ url_for('static', filename='js/settings.js') }}?v=138"></script>
-    <script src="{{ url_for('static', filename='js/language.js') }}?v=138"></script>
+    <script src="{{ url_for('static', filename='js/language.js') }}?v=139"></script>
     <script src="{{ url_for('static', filename='js/adaptive.js') }}?v=135"></script>
     <!-- 全屏问卷模态框 -->
     <div id="full-questionnaire-modal" class="modal" style="display: none; margin: 0; padding: 0;">

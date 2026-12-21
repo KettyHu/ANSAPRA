@@ -485,7 +485,17 @@
     "theory-4-desc": "Three ZPD bands pick the mode first: p(understand) ≥ 0.72 → Deep, ≥ 0.62 → Build, ≥ 0.45 → Skim only; CLAIM and TERM units mastered at ≥ 0.85 switch to Check. After 16 interactions LinUCB (α = 0.55) takes over and learns online which reading mode pays off in which learner state.",
     "theory-note": "This pipeline only decides which passage to read, how, and in what order. It never rewrites the paper or invents conclusions, and every decision traces back to a unit of the original text.",
     "poster-caption": "ANSAPRA poster · an adaptive reading agent for high-school natural science papers",
-    "workflow-caption": "ANSAPRA workflow: initial setup → paper interpretation → save / share (click the image for the full-size version)"
+    "workflow-caption": "ANSAPRA workflow: initial setup → paper interpretation → save / share (click the image for the full-size version)",
+    "explore-eyebrow": "Keep exploring",
+    "explore-title": "More projects & open source",
+    "explore-sub": "Beyond ANSAPRA, the team builds tools for science communication and interdisciplinary learning. Follow the links below to keep exploring.",
+    "explore-scipop-tag": "Classroom social-media toolkit",
+    "explore-scipop-desc": "Turn one lesson into a WeChat article, Xiaohongshu notes and a ready-to-publish Word pack — a science-communication workflow for classrooms.",
+    "explore-github-tag": "Code & open-source projects",
+    "explore-github-desc": "Browse all public repositories, release notes and projects in progress.",
+    "explore-ansapra-tag": "This project · open source",
+    "explore-ansapra-desc": "Read the full source code, deployment notes and changelog of ANSAPRA. Stars and feedback are welcome.",
+    "explore-footnote": "All projects are public on GitHub · cards open in a new tab"
   },
   "zh": {
     "adaptive-highlights-title": "ANSAPRA 是怎样做到自适应的",
@@ -917,6 +927,16 @@
     "theory-4-desc": "先按最近发展区的三条带状规则选模式：读懂概率 ≥ 0.72 走“深读”，≥ 0.62 走“搭建”，≥ 0.45 只做“速读”；概念掌握 ≥ 0.85 的陈述类与术语类单元改为先做“检测”。交互满 16 次后由 LinUCB（α = 0.55）接手，把“什么状态适合什么读法”当作多臂老虎机在线学习。",
     "theory-note": "这套流程只决定“读哪段、怎么读、先读什么”，不改写原文，也不替作者补写结论；每条判断都能回溯到对应的原文单元。",
     "poster-caption": "ANSAPRA 宣传海报 · 高中生自然科学论文自适应阅读智能体",
-    "workflow-caption": "ANSAPRA 使用流程：初始设置 → 论文解读 → 保存 / 分享（点击图片看原图）"
+    "workflow-caption": "ANSAPRA 使用流程：初始设置 → 论文解读 → 保存 / 分享（点击图片看原图）",
+    "explore-eyebrow": "继续探索",
+    "explore-title": "更多项目与开源主页",
+    "explore-sub": "ANSAPRA 之外，团队还在做科学传播与跨学科学习工具。欢迎顺着下面的入口继续逛。",
+    "explore-scipop-tag": "课堂社媒创作工具",
+    "explore-scipop-desc": "把一节课变成公众号推文、小红书图文与完整发布包，面向课堂的科学传播工作流。",
+    "explore-github-tag": "代码与开源项目",
+    "explore-github-desc": "查看作者的所有公开仓库、更新记录与正在进行的项目。",
+    "explore-ansapra-tag": "本项目 · 开源",
+    "explore-ansapra-desc": "阅读 ANSAPRA 的完整代码、部署说明与更新日志，欢迎 Star 与反馈。",
+    "explore-footnote": "所有项目均公开在 GitHub · 点击卡片在新标签页打开"
   }
 }

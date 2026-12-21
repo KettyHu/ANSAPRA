@@ -25,7 +25,7 @@ class LanguageManager {
     async loadTranslations() {
         try {
             // 尝试使用相对路径加载翻译文件
-            const response = await fetch('static/lang/translations.json?v=138');
+            const response = await fetch('static/lang/translations.json?v=139');
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
