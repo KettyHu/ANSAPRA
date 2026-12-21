@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#FAF9F5">
     <title>ANSAPRA - 高中生自然科学论文自适应阅读智能体</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=133">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}?v=142">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}?v=143">
     <!-- PDF.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <!-- Adobe PDF Embed API -->
@@ -250,6 +250,35 @@
                             </li>
                         </ul>
                     </div>
+
+                    <div class="content-section theory-section" id="theory-section">
+                        <h3 data-i18n="theory-title">AI 解读背后的理论</h3>
+                        <p data-i18n="theory-intro">ANSAPRA 的“自适应”不是让大模型随意发挥，而是把心理测量学与在线学习算法组合起来：先用问卷与作答估计你的能力，再据此决定每一段原文该怎么读，读完再按作答更新估计。</p>
+                        <div class="theory-grid">
+                            <article class="theory-card">
+                                <h4 data-i18n="theory-1-title">1. 能力画像：五维 θ 与项目反应理论（IRT）</h4>
+                                <p data-i18n="theory-1-desc">读者能力被拆成词汇、概念、方法、统计、语言五个维度（权重 0.30 / 0.32 / 0.16 / 0.14 / 0.08）。每一段原文是一个“题目”，难度 b 由表面特征起评；读懂的概率用 2PL 逻辑斯蒂模型 p = σ(θ − b + δ) 计算，δ 是阅读模式带来的加减分（速读 −0.55、搭建 −0.10、深读 +0.22、检测 +0.38）。</p>
+                            </article>
+                            <article class="theory-card">
+                                <h4 data-i18n="theory-2-title">2. 难度校准：Elo 评分</h4>
+                                <p data-i18n="theory-2-desc">单元难度沿用国际象棋的 Elo 思路：读者读懂则难度下调，没读懂则上调；步长 K 随观察次数衰减（K = k₀ / (1 + n / 12)），避免一两次作答把难度带偏。校准后的难度还会沉淀为论文级题库，让后来的读者直接继承。</p>
+                            </article>
+                            <article class="theory-card">
+                                <h4 data-i18n="theory-3-title">3. 概念掌握：贝叶斯知识追踪（BKT）</h4>
+                                <p data-i18n="theory-3-desc">每个概念都维护一个“已掌握”的概率，按 BKT 的失误 0.10、猜对 0.20、学会 0.12 在每次作答后做贝叶斯更新；长时间没再遇到的概念按 21 天半衰期的指数遗忘缓慢衰减。</p>
+                            </article>
+                            <article class="theory-card">
+                                <h4 data-i18n="theory-4-title">4. 读法决策：最近发展区规则 → LinUCB 上下文老虎机</h4>
+                                <p data-i18n="theory-4-desc">先按最近发展区的三条带状规则选模式：读懂概率 ≥ 0.72 走“深读”，≥ 0.62 走“搭建”，≥ 0.45 只做“速读”；概念掌握 ≥ 0.85 的陈述类与术语类单元改为先做“检测”。交互满 16 次后由 LinUCB（α = 0.55）接手，把“什么状态适合什么读法”当作多臂老虎机在线学习。</p>
+                            </article>
+                        </div>
+                        <p class="adaptive-method-note" data-i18n="theory-note">这套流程只决定“读哪段、怎么读、先读什么”，不改写原文，也不替作者补写结论；每条判断都能回溯到对应的原文单元。</p>
+                    </div>
+
+                    <figure class="figure-poster">
+                        <img src="{{ url_for('static', filename='img/ansapra-poster.jpg') }}" alt="ANSAPRA poster">
+                        <figcaption data-i18n="poster-caption">ANSAPRA 宣传海报 · 高中生自然科学论文自适应阅读智能体</figcaption>
+                    </figure>
 
                     <div class="content-section">
                         <h3 data-i18n="Basic Content of Natural Science">自然科学基本内容</h3>
@@ -514,10 +543,10 @@
 
     <!-- JavaScript 文件 -->
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.9/dist/purify.min.js"></script>
-    <script src="{{ url_for('static', filename='js/reading-typography.js') }}?v=1"></script>
-    <script src="{{ url_for('static', filename='js/main.js') }}?v=142"></script>
+    <script src="{{ url_for('static', filename='js/reading-typography.js') }}?v=2"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}?v=143"></script>
     <script src="{{ url_for('static', filename='js/settings.js') }}?v=138"></script>
-    <script src="{{ url_for('static', filename='js/language.js') }}?v=136"></script>
+    <script src="{{ url_for('static', filename='js/language.js') }}?v=138"></script>
     <script src="{{ url_for('static', filename='js/adaptive.js') }}?v=135"></script>
     <!-- 全屏问卷模态框 -->
     <div id="full-questionnaire-modal" class="modal" style="display: none; margin: 0; padding: 0;">

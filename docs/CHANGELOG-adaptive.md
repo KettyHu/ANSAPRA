@@ -6,6 +6,60 @@ cycle. Everything below is implemented in `adaptive/` unless stated otherwise.
 
 ---
 
+## 2026-12-21 — patch 2.2.11: result layout, PDF export, chat markdown, fonts, intro theory
+
+### 1. Changes
+
+1. **Two-column result layout fixed.** `.results-container` was `1fr 1fr`; CJK text has a
+   one-character min-content width, so a long, large-font interpretation column squeezed the
+   "原文内容" panel into a vertical sliver. Both columns are now `minmax(0, 1fr)` with
+   `min-width: 0` + `overflow-wrap: anywhere` on the panels, and a 768px media query keeps
+   the single-column phone layout.
+2. **Download now returns a PDF (no more txt) and no longer garbles Chinese.**
+   `downloadResult()` used to write a `.txt`; `printInterpretation()` called
+   `window.print()` on the live page, where the `@media print` rules kept the two-column
+   grid and the reading-size inline px, so the PDF came out overlapped and unreadable.
+   Both buttons now call `openInterpretationPrintWindow()`, which builds a standalone
+   single-column A4 document (`buildInterpretationPrintHTML()`: pt sizes, system CJK font
+   stack, inline font-size/colour stripped from the clone) and opens the browser print
+   dialog with the title `解读结果_YYYY-MM-DD` — pick "另存为 PDF" and the filename is
+   preset. Button labels: 下载 → "下载 PDF / Download PDF", 打印 / PDF → "打印 / Print".
+3. **AI 解读小助手 chat renders Markdown.** `formatInterpretation` was split into a shared
+   `markdownToHTML()` (used by the interpretation body and both chat renderers) plus the
+   disclaimer wrapper. `showAIChatMessage()` / `showChatMessage()` now escape user text and
+   run assistant replies through the renderer; `.chat-md` CSS keeps headings at body size.
+4. **Reading font / size reach the rest of the UI.** `reading-typography.js` now also
+   observes `#fullscreen-interpretation-modal` (the modal is appended to `<body>`, outside
+   `#interpretation-page`, so it never picked up `--reading-font`/`--reading-scale`), with
+   re-entrant observer registration; the modal is given that id and calls the typography
+   hooks right after mount. In `premium.css`, `--serif` / `--sans` are remapped to
+   `var(--reading-font, …)` inside `#intro-page`, `#instructions-page`,
+   `#interpretation-page`, `#settings-page` and `#modal-container`, so headings that
+   hard-coded Noto Serif SC (a Google Fonts face that does not load in mainland China) now
+   follow the chosen reading font.
+5. **Intro page: theory section + poster; guide page: workflow figure.**
+   `#intro-page` gains "AI 解读背后的理论 / The theory behind the AI interpretation": five
+   θ dimensions with weights, 2PL IRT with mode deltas, Elo calibration with decaying K,
+   BKT with slip/guess/learn, 21-day forgetting half-life, ZPD thresholds (0.72 / 0.62 /
+   0.45, mastery 0.85) and LinUCB α=0.55 after 16 interactions — all bilingual
+   (`translations.json`, 14 new keys), plus the promo poster (`static/img/ansapra-poster.jpg`,
+   resized from the 12 MB original). `loadInstructions()` prepends the usage flowchart
+   (`static/img/ansapra-workflow-zh.png` / `-en.png`, language-aware, click to open full
+   size).
+6. **Asset versions:** `premium.css` 142→143, `main.js` 142→143, `reading-typography.js`
+   1→2, `language.js` 137→138, translations fetch `?v=138`.
+
+### 2. Verification
+
+- `node --check` on `main.js`, `reading-typography.js`, `language.js` — OK;
+  `python -m py_compile app.py` — OK; Jinja `index.html` compiles; i18n keys present in
+  both `zh` and `en`.
+- Node harness: `markdownToHTML` / `formatInterpretation` render `##`→h3, `###`→h4,
+  lists, bold, escaped `<`, glossary, `hr`, disclaimer; chat path adds no disclaimer.
+- Chart zoom harness re-run (unchanged code path): fit 47% → +2 → 87% → reset 100%.
+
+---
+
 ## 2026-12-21 — patch 2.2.10: interpretation modal — markdown, chart zoom, annotatable PDF
 
 ### 1. Changes

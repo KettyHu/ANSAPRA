@@ -21,7 +21,7 @@
         'input[type="submit"]', 'input[type="file"]'
     ].join(', ');
 
-    var PAGE_SELECTOR = '#settings-page, #interpretation-page';
+    var PAGE_SELECTOR = '#settings-page, #interpretation-page, #fullscreen-interpretation-modal';
 
     function collectTargets() {
         var pages = document.querySelectorAll(PAGE_SELECTOR);
@@ -69,18 +69,24 @@
     }
 
     function initReadingTypographyObserver() {
-        if (window.__readingTypoObserver) return;
         var pages = document.querySelectorAll(PAGE_SELECTOR);
         if (!pages.length) return;
+        if (!window.__readingTypoObserved) window.__readingTypoObserved = [];
         var timer = null;
-        var observer = new MutationObserver(function () {
+        function schedule() {
             clearTimeout(timer);
             timer = setTimeout(applyReadingTypography, 120);
-        });
+        }
+        if (!window.__readingTypoObserver) {
+            window.__readingTypoObserver = new MutationObserver(schedule);
+        }
+        var observer = window.__readingTypoObserver;
+        var seen = window.__readingTypoObserved;
         Array.prototype.forEach.call(pages, function (page) {
+            if (seen.indexOf(page) !== -1) return; // 已观察过，避免重复绑定
+            seen.push(page);
             observer.observe(page, { childList: true, subtree: true });
         });
-        window.__readingTypoObserver = observer;
     }
 
     window.applyReadingTypography = applyReadingTypography;

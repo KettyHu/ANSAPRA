@@ -2836,3 +2836,120 @@ body .loading-section div p {
 #interpretation-page .page-content {
     font-family: var(--reading-font, inherit);
 }
+
+/* ===== 2.2.11 结果双栏比例修复 + 阅读字体覆盖到标题/介绍/使用说明/弹窗 + 对话 Markdown ===== */
+/* 1) 原文 / AI 解读两栏：CJK 的 min-content 只有 1 个字宽，
+      大字号内容会把另一栏挤成竖条；改用 minmax(0, 1fr) 锁成等宽。 */
+body .results-container {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+}
+body .results-container > .original-paper,
+body .results-container > .interpretation-result {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+body .original-paper h4,
+body .interpretation-result h4 {
+    word-break: keep-all;
+}
+@media (max-width: 768px) {
+    body .results-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* 2) 阅读字体覆盖到标题与说明页：这些地方原先写死 var(--serif) / var(--sans)，
+      而 --serif 依赖的 Google Fonts 在国内加载不了，于是看着跟设置里的字体不一致。 */
+body #intro-page,
+body #instructions-page,
+body #interpretation-page,
+body #settings-page,
+body #modal-container {
+    --serif: var(--reading-font, "Noto Serif SC", "Songti SC", "Source Han Serif SC", Georgia, serif);
+    --sans: var(--reading-font, "Inter", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif);
+}
+
+/* 3) AI 对话里的 Markdown：标题压回正文大小，避免聊天框里蹦出 26px 大标题 */
+.ai-chat-message .chat-md { font-size: 1em; line-height: 1.7; }
+.ai-chat-message .chat-md h2,
+.ai-chat-message .chat-md h3,
+.ai-chat-message .chat-md h4,
+.ai-chat-message .chat-md h5 {
+    font-size: 1.02em !important;
+    color: #1f2937 !important;
+    margin: 4px 0 2px !important;
+    line-height: 1.5 !important;
+}
+.ai-chat-message .chat-md p { margin: 4px 0 !important; }
+.ai-chat-message .chat-md ul,
+.ai-chat-message .chat-md ol { margin: 4px 0 4px 18px !important; padding-left: 0 !important; }
+.ai-chat-message .chat-md li { margin: 2px 0 !important; }
+.ai-chat-message .chat-md hr { margin: 8px 0 !important; }
+.ai-chat-message .chat-md blockquote { margin: 4px 0 !important; padding: 2px 8px !important; }
+/* ===== 2.2.11 介绍页理论卡片 + 海报 / 使用流程长图 ===== */
+body .theory-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 18px 0 14px;
+}
+@media (max-width: 760px) {
+    body .theory-grid { grid-template-columns: 1fr; }
+}
+body .theory-card {
+    background: #fffdfa;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    min-width: 0;
+}
+body .theory-card h4 {
+    font-size: calc(14.5px * var(--reading-scale, 1));
+    color: var(--ink);
+    margin: 0 0 8px;
+}
+body .theory-card p { margin: 0; }
+body #intro-page .figure-poster {
+    margin: 30px 0 6px;
+    padding: 0;
+    text-align: center;
+}
+body #intro-page .figure-poster img {
+    display: block;
+    width: auto;
+    max-width: 420px;
+    max-height: 640px;
+    margin: 0 auto;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+body #intro-page .figure-poster figcaption {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--muted);
+    text-align: center;
+}
+body #instructions-page .figure-workflow {
+    margin: 0 0 26px;
+    padding: 0;
+    overflow-x: auto;
+}
+body #instructions-page .figure-workflow a { display: block; }
+body #instructions-page .figure-workflow img {
+    display: block;
+    width: auto;
+    min-width: 1100px;
+    max-width: none;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+body #instructions-page .figure-workflow figcaption {
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+    text-align: center;
+    white-space: normal;
+}
