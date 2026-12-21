@@ -130,10 +130,34 @@ def check_engine():
         graded["reward"], graded["b_delta"], graded["ability"]))
 
 
+def check_reapply_prior():
+    tmp = tempfile.mkdtemp(prefix="ansapra-reapply-")
+    eng = engine_mod.AdaptiveEngine(root=tmp)
+    key, state = eng._state("reapply@example.com", {"grade": "A"})
+    state["events"] = 3
+    state["elo"] = {"u1": -0.2}
+    state["mastery"] = {"c1": 0.7}
+    eng.store.save_user(key, state)
+    before = dict(state["theta"])
+    res = eng.reapply_prior("reapply@example.com", {"grade": "D"})
+    stored = eng.store.load_user(key)
+    # Evidence side-car fields must survive a prior refresh.
+    assert stored["events"] == 3 and stored["elo"] == {"u1": -0.2}
+    assert stored["mastery"] == {"c1": 0.7}
+    # Theta is a 50/50 blend of the old estimate and the new prior.
+    prior = model.prior_from_questionnaire({"grade": "D"})
+    for dim in model.THETA_DIMS:
+        expect = model.clamp(0.5 * before[dim] + 0.5 * prior[dim])
+        assert abs(stored["theta"][dim] - expect) < 1e-9, dim
+    assert res["events"] == 3
+    print("[ok] reapply prior: theta re-weighted, events/elo/mastery preserved")
+
+
 if __name__ == "__main__":
     check_units()
     check_model()
     check_policy()
     check_bandit_switch()
     check_engine()
+    check_reapply_prior()
     print("\nall adaptive self-checks passed")
