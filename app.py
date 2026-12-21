@@ -14,6 +14,7 @@ import logging
 import time
 import io
 import re
+from urllib.parse import quote
 
 # 配置日志
 logging.basicConfig(level=logging.DEBUG if os.environ.get('FLASK_DEBUG') == '1' else logging.INFO)
@@ -1995,16 +1996,39 @@ def debug_ai():
 
 @app.route('/api/files/<unique_filename>', methods=['GET'])
 def get_uploaded_file(unique_filename):
-    """获取上传的文件"""
+    """获取上传的文件：默认内联预览（PDF 可在浏览器中翻页/批注），?download=1 时下载"""
     if 'user_email' not in session:
         return jsonify({'success': False, 'message': '未登录'}), 401
-    
+
+    # 只接受 uploads 目录下的纯文件名，拒绝路径穿越
+    if unique_filename != os.path.basename(unique_filename) or '..' in unique_filename:
+        return jsonify({'success': False, 'message': '文件名不合法'}), 400
+
     file_path = os.path.join(app.config['UPLOAD_FOLDER'], unique_filename)
-    
-    if os.path.exists(file_path):
-        return send_file(file_path, as_attachment=True)
-    else:
+
+    if not os.path.isfile(file_path):
         return jsonify({'success': False, 'message': '文件不存在'}), 404
+
+    if request.args.get('download') == '1':
+        return send_file(file_path, as_attachment=True)
+    # conditional=True 支持 Range 请求，PDF 查看器可以分段加载大文件
+    return send_file(file_path, as_attachment=False, conditional=True)
+
+
+def _decorate_interpretation(item):
+    """给解读记录补上可在浏览器中打开的原文 PDF 地址（仅当原文件仍存在时）。"""
+    if not isinstance(item, dict):
+        return item
+    out = dict(item)
+    name = out.get('pdf_file')
+    if name and os.path.basename(name) == name:
+        path = os.path.join(app.config['UPLOAD_FOLDER'], name)
+        if os.path.isfile(path):
+            out['pdf_url'] = '/api/files/' + quote(name) + '?inline=1'
+        else:
+            out.pop('pdf_file', None)
+    return out
+
 
 @app.route('/api/save-interpretation', methods=['POST'])
 def save_interpretation():
@@ -2020,6 +2044,10 @@ def save_interpretation():
         if not data:
             return jsonify({'success': False, 'message': '缺少数据'}), 400
         
+        pdf_file = data.get('pdf_file')
+        if pdf_file and os.path.basename(pdf_file) != pdf_file:
+            pdf_file = None
+
         # 构建解读历史项
         interpretation_item = {
             'id': str(uuid.uuid4()),
@@ -2027,6 +2055,7 @@ def save_interpretation():
             'interpretation': data.get('interpretation'),
             'charts_data': data.get('charts_data'),
             'pdf_name': data.get('pdf_name'),
+            'pdf_file': pdf_file,
             'timestamp': datetime.now().isoformat(),
             'language': data.get('language', 'zh')
         }
@@ -2035,7 +2064,7 @@ def save_interpretation():
         success = data_manager.add_interpretation_history(user_email, interpretation_item)
         
         if success:
-            return jsonify({'success': True, 'message': '解读内容保存成功'})
+            return jsonify({'success': True, 'message': '解读内容保存成功', 'id': interpretation_item['id']})
         else:
             return jsonify({'success': False, 'message': '保存失败'}), 500
             
@@ -2052,6 +2081,7 @@ def get_interpretation_history():
     try:
         user_email = session['user_email']
         history = data_manager.get_interpretation_history(user_email)
+        history = [_decorate_interpretation(item) for item in (history or [])]
         return jsonify({'success': True, 'history': history})
     except Exception as e:
         logger.error(f"获取解读历史失败: {str(e)}")
@@ -2066,6 +2096,7 @@ def get_latest_interpretation():
     try:
         user_email = session['user_email']
         latest_interpretation = data_manager.get_latest_interpretation(user_email)
+        latest_interpretation = _decorate_interpretation(latest_interpretation)
         return jsonify({'success': True, 'interpretation': latest_interpretation})
     except Exception as e:
         logger.error(f"获取最新解读内容失败: {str(e)}")
@@ -2082,7 +2113,7 @@ def get_interpretation_by_id(item_id):
         item = data_manager.get_interpretation_by_id(user_email, item_id)
         if not item:
             return jsonify({'success': False, 'message': '记录不存在或已被清除'}), 404
-        return jsonify({'success': True, 'interpretation': item})
+        return jsonify({'success': True, 'interpretation': _decorate_interpretation(item)})
     except Exception as e:
         logger.error(f"获取单条解读失败: {str(e)}")
         return jsonify({'success': False, 'message': '获取过程中发生错误'}), 500

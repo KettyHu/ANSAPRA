@@ -41,6 +41,7 @@ const AppState = {
     chatHistory: [], // 新增：聊天历史
     currentPDFUrl: null, // 新增：当前PDF的URL
     currentPDFName: null, // 新增：当前PDF的文件名
+    currentPDFFile: null, // 新增：服务端 uploads 里的唯一文件名（刷新后仍可打开原文 PDF）
     currentInterpretation: null, // 新增：当前解读内容
     currentChartsData: null, // 新增：当前图表数据
     currentOriginalContent: null // 新增：当前原文内容
@@ -48,6 +49,28 @@ const AppState = {
 
 // DOM 元素
 let DOM = {};
+
+// 服务端保存的原文 PDF 地址（刷新/重新打开后仍可查看完整 PDF）
+function pdfUrlForFile(uniqueName) {
+    if (!uniqueName) return null;
+    return '/api/files/' + encodeURIComponent(uniqueName) + '?inline=1';
+}
+
+// 用服务端返回的解读记录恢复原文 PDF 状态（没有 PDF 时回到纯文本显示）
+function applyInterpretationPdf(item) {
+    if (!item) return;
+    if (item.pdf_url) {
+        AppState.currentPDFUrl = item.pdf_url;
+        AppState.currentPDFFile = item.pdf_file || null;
+    } else if (item.pdf_file) {
+        AppState.currentPDFUrl = pdfUrlForFile(item.pdf_file);
+        AppState.currentPDFFile = item.pdf_file;
+    } else {
+        AppState.currentPDFUrl = null;
+        AppState.currentPDFFile = null;
+    }
+    if (item.pdf_name) AppState.currentPDFName = item.pdf_name;
+}
 
 // 保存页面状态
 async function savePageState(originalContent, interpretation, chartsData) {
@@ -62,8 +85,9 @@ async function savePageState(originalContent, interpretation, chartsData) {
             originalContent: originalContent,
             interpretation: interpretation,
             chartsData: chartsData,
-            // 不保存 currentPDFUrl，因为它是临时的，刷新后会失效
-            // currentPDFUrl: AppState.currentPDFUrl,
+            // currentPDFUrl 是临时 blob 地址，刷新后失效；改存服务端文件名，刷新后可重新拼出地址
+            pdfName: AppState.currentPDFName,
+            pdfFile: AppState.currentPDFFile,
             timestamp: Date.now()
         };
         
@@ -104,6 +128,7 @@ async function savePageState(originalContent, interpretation, chartsData) {
                     interpretation: interpretation,
                     charts_data: chartsData,
                     pdf_name: AppState.currentPDFName,
+                    pdf_file: AppState.currentPDFFile,
                     language: AppState.language
                 };
                 
@@ -165,6 +190,8 @@ async function loadPageState() {
                     AppState.currentInterpretation = interpretation.interpretation;
                     AppState.currentChartsData = interpretation.charts_data;
                     AppState.currentPDFName = interpretation.pdf_name;
+                    // 恢复服务端原文 PDF（刷新后仍可打开整篇论文）
+                    applyInterpretationPdf(interpretation);
                     
                     console.log('页面状态已从服务器加载');
                     return {
@@ -194,8 +221,12 @@ async function loadPageState() {
                     AppState.currentOriginalContent = pageState.originalContent;
                     AppState.currentInterpretation = pageState.interpretation;
                     AppState.currentChartsData = pageState.chartsData;
-                    // 不恢复 currentPDFUrl，因为它是临时的，刷新后会失效
-                    // AppState.currentPDFUrl = pageState.currentPDFUrl;
+                    // blob 地址刷新后失效；若记录了服务端文件名，则用 /api/files 重新拼出可访问地址
+                    if (pageState.pdfFile) {
+                        AppState.currentPDFFile = pageState.pdfFile;
+                        AppState.currentPDFName = pageState.pdfName || AppState.currentPDFName;
+                        AppState.currentPDFUrl = pdfUrlForFile(pageState.pdfFile);
+                    }
                     
                     console.log('页面状态已从本地存储加载');
                     return pageState;
@@ -574,6 +605,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // 如果没有保存的PDF文件，确保AppState.currentPDFUrl为null
             AppState.currentPDFUrl = null;
             AppState.currentPDFName = null;
+            AppState.currentPDFFile = null;
         }
     } catch (error) {
         console.error('恢复PDF文件失败:', error);
@@ -583,6 +615,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // 将AppState.currentPDFUrl设置为null，这样就会显示AppState.currentOriginalContent
         AppState.currentPDFUrl = null;
         AppState.currentPDFName = null;
+        AppState.currentPDFFile = null;
     }
     
     // 6. 检查是否有已保存的问卷
@@ -723,6 +756,7 @@ function showApp() {
         AppState.currentChartsData = null;
         AppState.currentPDFUrl = null;
         AppState.currentPDFName = null;
+        AppState.currentPDFFile = null;
         AppState.chatHistory = [];
         
         // 恢复上次查看的页面
@@ -1140,6 +1174,7 @@ function handleFileSelect(e) {
     } else {
         AppState.currentPDFUrl = null;
         AppState.currentPDFName = null;
+        AppState.currentPDFFile = null;
         // 清除之前存储的PDF文件
         localStorage.removeItem('currentPDFBase64');
         localStorage.removeItem('currentPDFName');
@@ -1223,7 +1258,8 @@ async function reopenInterpretation(itemId) {
         AppState.currentInterpretation = item.interpretation;
         AppState.currentChartsData = item.charts_data;
         AppState.currentPDFName = item.pdf_name;
-        AppState.currentPDFUrl = null;
+        // 服务端记录带 pdf_url / pdf_file 时恢复整篇原文 PDF
+        applyInterpretationPdf(item);
         displaySavedPageState();
         showNotification('已恢复该论文的解读', 'success');
     } catch (err) {
@@ -3065,6 +3101,7 @@ async function logout() {
             AppState.currentChartsData = null;
             AppState.currentPDFUrl = null;
             AppState.currentPDFName = null;
+            AppState.currentPDFFile = null;
             AppState.chatHistory = [];
             
             // 清理本地存储中的用户数据
@@ -3280,6 +3317,12 @@ async function startInterpretation() {
             }
             
             if (data.success) {
+                // 服务端已保存上传的文件：改用 /api/files 地址，刷新后仍能打开整篇原文 PDF
+                if (data.file_info && data.file_info.unique_filename) {
+                    AppState.currentPDFFile = data.file_info.unique_filename;
+                    AppState.currentPDFName = data.file_info.filename || AppState.currentPDFName;
+                    AppState.currentPDFUrl = pdfUrlForFile(data.file_info.unique_filename);
+                }
                 // 显示结果
                 // 对于PDF文件，优化原文内容显示
                 if (AppState.currentPDFUrl) {

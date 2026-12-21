@@ -3,6 +3,10 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.12] — 2026-12-21
+
+### Fixed
+- **The full original PDF survives a page refresh.** Uploaded PDFs were only kept as a temporary in-browser blob and base64 in `localStorage`, so after reloading (or reopening a paper from history) the left panel fell back to extracted text and the whole paper could not be opened again. Now `/api/save-interpretation` stores `pdf_file` with each record, `/api/files/<name>` serves it inline with `Range` support (so the browser PDF viewer can page through large papers; `?download=1` still forces a download), and reload / history reopen restores the PDF viewer from the server. Records saved before this fix are back-matched to their upload via `reading_history.file_info`.
 ## [2.2.11] — 2026-12-21
 
 Adaptive reading agent 2.2 release: fixes the interpretation window, makes ANSAPRA installable as an app, and ships an Android APK on this release page.

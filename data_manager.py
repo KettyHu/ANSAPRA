@@ -4,6 +4,46 @@ import time
 import shutil
 from datetime import datetime
 
+
+def _parse_iso_seconds(value):
+    """Best-effort ISO timestamp -> epoch seconds (0.0 when unparseable)."""
+    if not value:
+        return 0.0
+    try:
+        text = str(value).strip().replace('Z', '+00:00')
+        return datetime.fromisoformat(text).timestamp()
+    except Exception:
+        return 0.0
+
+
+def _infer_pdf_file(user, item):
+    """Find the uploaded PDF that belongs to an interpretation record.
+
+    Older records only stored pdf_name; the matching upload lives in
+    reading_history[].file_info.unique_filename. Pick the entry with the same
+    file name whose timestamp is closest to the interpretation timestamp.
+    """
+    if not isinstance(item, dict):
+        return None
+    if item.get('pdf_file'):
+        return item.get('pdf_file')
+    pdf_name = item.get('pdf_name')
+    if not pdf_name:
+        return None
+    target = _parse_iso_seconds(item.get('timestamp'))
+    best_name = None
+    best_diff = None
+    for entry in user.get('reading_history', []) or []:
+        info = entry.get('file_info') or {}
+        candidate = info.get('unique_filename')
+        if info.get('filename') == pdf_name and candidate:
+            diff = abs(_parse_iso_seconds(entry.get('timestamp')) - target)
+            if best_diff is None or diff < best_diff:
+                best_diff = diff
+                best_name = candidate
+    return best_name
+
+
 class DataManager:
     def __init__(self, data_dir='data', backup_dir='data/backups', users_file='users.json'):
         self.data_dir = data_dir
@@ -190,6 +230,13 @@ class DataManager:
         if 'interpretation_history' not in users[email]:
             users[email]['interpretation_history'] = []
         
+        # Backfill pdf_file for saves from older clients that do not send it yet
+        if isinstance(interpretation_item, dict) and not interpretation_item.get('pdf_file'):
+            inferred = _infer_pdf_file(users[email], interpretation_item)
+            if inferred:
+                interpretation_item = dict(interpretation_item)
+                interpretation_item['pdf_file'] = inferred
+
         users[email]['interpretation_history'].insert(0, interpretation_item)
         
         # 保持最多20条历史记录
@@ -198,11 +245,24 @@ class DataManager:
         self._save_data(users)
         return True
     
+    def _attach_pdf_file(self, user, item):
+        """Return a copy of *item* with pdf_file filled in when it can be inferred."""
+        if not isinstance(item, dict) or item.get('pdf_file'):
+            return item
+        inferred = _infer_pdf_file(user, item)
+        if not inferred:
+            return item
+        copy = dict(item)
+        copy['pdf_file'] = inferred
+        return copy
+
     def get_interpretation_history(self, email):
         """获取用户解读历史"""
         users = self._load_data()
         if email in users:
-            return users[email].get('interpretation_history', [])
+            user = users[email]
+            return [self._attach_pdf_file(user, item)
+                    for item in user.get('interpretation_history', [])]
         return []
     
     def get_latest_interpretation(self, email):
@@ -211,16 +271,17 @@ class DataManager:
         if email in users:
             history = users[email].get('interpretation_history', [])
             if history:
-                return history[0]
+                return self._attach_pdf_file(users[email], history[0])
         return None
 
     def get_interpretation_by_id(self, email, item_id):
         """按 id 获取单条解读历史，找不到返回 None"""
         users = self._load_data()
         if email in users:
-            for item in users[email].get('interpretation_history', []):
+            user = users[email]
+            for item in user.get('interpretation_history', []):
                 if str(item.get('id')) == str(item_id):
-                    return item
+                    return self._attach_pdf_file(user, item)
         return None
 
     def clear_interpretation_history(self, email):
