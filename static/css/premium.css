@@ -2953,3 +2953,50 @@ body #instructions-page .figure-workflow figcaption {
     text-align: center;
     white-space: normal;
 }
+/* ===== 2.2.15 上传框与加载态对齐修复 =====
+   body .page-content p 的 max-width: 76ch 会把上传框提示语、已选文件、加载状态文字
+   压成约 600px 宽且没有 auto 外边距，整块贴在左侧、换行后参差不齐。
+   1) 加载区纵向 flex 居中，spinner 与所有状态文字共用同一条中轴；
+   2) 上传框提示语水平居中；
+   3) 已选文件限制可读宽度后整块水平居中、行内左对齐（多行文件名左边缘齐平）。 */
+body .loading-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+body .loading-section > * {
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+}
+body .loading-section p,
+body .loading-section > div p {
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+}
+body .loading-section .spinner {
+    flex: 0 0 auto;
+    margin: 0 auto 18px;
+}
+body #interpretation-page .upload-box > p {
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+}
+body #interpretation-page .upload-box .file-info {
+    max-width: min(100%, 64ch);
+    margin: 14px auto 0;
+    text-align: left;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+body #interpretation-page .upload-box .file-info:empty {
+    display: none;
+}

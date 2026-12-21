@@ -3211,7 +3211,7 @@ async function startInterpretation() {
     
     // 显示加载状态
     DOM.resultsSection.style.display = 'none';
-    DOM.loadingSection.style.display = 'block';
+    DOM.loadingSection.style.display = 'flex';
     
     // 清空之前的图表容器
     const mindmapContainer = document.getElementById('mindmap-container');
@@ -3247,9 +3247,13 @@ async function startInterpretation() {
         formData.append('language', currentLanguage);
         console.log('发送到API的语言:', currentLanguage);
         
-        // 显示上传进度
-        const progressElement = document.createElement('div');
-        progressElement.innerHTML = '<p>正在上传文件到DeepSeek API...</p>';
+        // 显示上传进度（直接挂 <p>，与主状态行共用同一条居中轴；先清掉上一次残留）
+        document.querySelectorAll('#loading-section .loading-progress').forEach(function (el) { el.remove(); });
+        const progressElement = document.createElement('p');
+        progressElement.className = 'loading-progress';
+        progressElement.textContent = currentLanguage === 'en'
+            ? 'Uploading file to DeepSeek API...'
+            : '正在上传文件到DeepSeek API...';
         DOM.loadingSection.appendChild(progressElement);
         
         // 发送请求（添加超时设置）

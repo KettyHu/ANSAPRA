@@ -3,6 +3,13 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.15] — 2026-12-21
+
+### Fixed
+- **Upload box and loading state alignment.** `body .page-content p { max-width: 76ch }` capped every paragraph inside the interpretation page to ~600px without auto margins, so the format hint, the selected-file line and the appended "正在上传文件到DeepSeek API..." line sat left of centre with ragged wrapped lines.
+  - `#loading-section` is now a vertical flex column (`display: flex` set from JS) so the spinner and every status line share one centre axis; the upload-progress message is appended as a direct `<p class="loading-progress">` (bilingual) and previous ones are removed before each run.
+  - `.upload-box > p` overrides the 76ch cap and is horizontally centred; `.upload-box .file-info` is capped at `min(100%, 64ch)`, centred as a block with `margin: 14px auto 0`, and left-aligned inside so wrapped filename lines share a clean left edge; empty state is hidden.
+- Cache busters: `premium.css?v=144`, `main.js?v=148`.
 ## [2.2.14] — 2026-12-21
 
 ### Changed
