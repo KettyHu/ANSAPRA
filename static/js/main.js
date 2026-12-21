@@ -3466,11 +3466,37 @@ async function startInterpretation() {
 }
 
 // 通用 Markdown -> HTML（解读正文与 AI 小助手对话共用）
+// 把正文里的裸链接（如 https://doi.org/10.1038/xxx）变成可点击的超链接。
+// 只处理标签之外的文本，跳过 <a> 与 <code> 内部，避免嵌套链接或破坏代码片段。
+function linkifyBareUrls(html) {
+    const parts = String(html == null ? '' : html).split(/(<[^>]*>)/g);
+    let skip = 0;
+    for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        if (!part) continue;
+        if (part.charAt(0) === '<' && part.charAt(part.length - 1) === '>') {
+            if (/^<(code|a)(\s[^>]*)?>$/i.test(part)) skip += 1;
+            else if (/^<\/(code|a)\s*>$/i.test(part)) skip = Math.max(0, skip - 1);
+            continue;
+        }
+        if (skip > 0) continue;
+        parts[i] = part.replace(/https?:\/\/[^\s<>"'\u3000）】」，。；、]+/g, function (url) {
+            let trail = '';
+            while (/[.,;:!?]$/.test(url)) {
+                trail = url.slice(-1) + trail;
+                url = url.slice(0, -1);
+            }
+            return '<a href="' + url + '" target="_blank" rel="noopener noreferrer" style="color:#0b57d0;text-decoration:underline;word-break:break-all;">' + url + '</a>' + trail;
+        });
+    }
+    return parts.join('');
+}
+
 function markdownToHTML(text) {
     text = String(text == null ? '' : text);
 
     // 逐行解析 Markdown，避免先做 \n -> <br> 导致 ^ 标题正则只匹配全文首行
-    const inline = (s) => escapeHTML(s)
+    const inline = (s) => linkifyBareUrls(escapeHTML(s)
         .replace(/`([^`]+)`/g, '<code style="background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:0.92em;">$1</code>')
         .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -3478,7 +3504,7 @@ function markdownToHTML(text) {
         .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
         .replace(/~~(.+?)~~/g, '<del>$1</del>')
         .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-        .replace(/【(.+?)】/g, '<strong style="color: #28a745;">【$1】</strong>');
+        .replace(/【(.+?)】/g, '<strong style="color: #28a745;">【$1】</strong>'));
 
     const lines = text.replace(/\r\n?/g, '\n').split('\n');
     let html = '';

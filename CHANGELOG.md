@@ -3,6 +3,10 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.13] — 2026-12-21
+
+### Fixed
+- **Links in interpretations are clickable.** Bare URLs in the AI output (for example `https://doi.org/10.1038/nrmicro.2016.142` in "Related papers") were rendered as plain text. `markdownToHTML()` now runs an autolink pass over the text outside `<a>` / `<code>`: every `http(s)://` address becomes a styled `<a target="_blank" rel="noopener noreferrer">` link, trailing punctuation stays outside the link, and the exported PDF keeps the same clickable links.
 ## [2.2.12] — 2026-12-21
 
 ### Fixed
