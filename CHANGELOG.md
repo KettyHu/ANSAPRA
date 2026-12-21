@@ -3,6 +3,11 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.14] — 2026-12-21
+
+### Changed
+- **Download PDF now saves a real PDF file instead of opening the print dialog.** The "下载 PDF / Download PDF" button (`downloadResult()`) posts the rendered interpretation to the new `POST /api/export-pdf` endpoint, which typesets it server-side with PyMuPDF Story (A4, Chinese-capable embedded font subset, heading/list/table/blockquote styles, page footer `ANSAPRA · n / N`) and returns `application/pdf` with an attachment header; the browser receives a blob and downloads `解读结果_<date>.pdf` / `ANSAPRA_Interpretation_<date>.pdf` directly. DOI links in the text stay clickable as PDF link annotations. The separate "打印 / Print" button keeps the browser print window.
+- `/api/export-pdf` sanitizes the submitted HTML (strips scripts/styles/iframes/images/`on*` handlers/`javascript:`), limits payload to 800k characters, and returns `501 pdf_engine_unavailable` if PyMuPDF with Story is missing, in which case the frontend falls back to the print window with a notice.
 ## [2.2.13] — 2026-12-21
 
 ### Fixed

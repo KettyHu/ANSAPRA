@@ -357,7 +357,7 @@
                             <div class="results-header">
                                 <h3 data-i18n="interpretation-results">解读结果</h3>
                                 <div class="result-actions">
-                                    <button class="btn btn-small" onclick="downloadResult()" data-i18n="download">
+                                    <button class="btn btn-small" onclick="downloadResult(this)" data-i18n="download">
                                         下载
                                     </button>
                                     <button class="btn btn-small" onclick="printInterpretation()" data-i18n="print-pdf">
@@ -552,7 +552,7 @@
     <!-- JavaScript 文件 -->
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.9/dist/purify.min.js"></script>
     <script src="{{ url_for('static', filename='js/reading-typography.js') }}?v=2"></script>
-    <script src="{{ url_for('static', filename='js/main.js') }}?v=146"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}?v=147"></script>
     <script src="{{ url_for('static', filename='js/settings.js') }}?v=138"></script>
     <script src="{{ url_for('static', filename='js/language.js') }}?v=138"></script>
     <script src="{{ url_for('static', filename='js/adaptive.js') }}?v=135"></script>

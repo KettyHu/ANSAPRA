@@ -2178,6 +2178,179 @@ def service_worker():
     return resp
 
 
+# ---------------------------------------------------------------------------
+# Interpretation → PDF export (server-side typeset, returned as a download)
+# ---------------------------------------------------------------------------
+
+_EXPORT_PDF_CSS = (
+    'body { font-family: "sans-serif", "china-ss"; font-size: 10.5pt; line-height: 1.72; color: #1a1a1a; }'
+    '.doc-head { border-bottom: 1px solid #d8d8d8; padding-bottom: 8pt; margin-bottom: 12pt; }'
+    '.doc-head h1 { font-size: 17pt; margin: 0 0 4pt; color: #0f4c43; }'
+    '.doc-head .meta { font-size: 9pt; color: #777; }'
+    'h1, h2 { font-size: 13.5pt; margin: 13pt 0 5pt; color: #0f4c43; }'
+    'h3 { font-size: 12pt; margin: 11pt 0 4pt; color: #0f4c43; }'
+    'h4, h5, h6 { font-size: 11pt; margin: 9pt 0 3pt; color: #0f4c43; }'
+    'p { margin: 4pt 0; }'
+    'ul, ol { margin: 3pt 0 5pt 16pt; }'
+    'li { margin: 2pt 0; }'
+    'blockquote { margin: 5pt 0; padding: 2pt 8pt; border-left: 2pt solid #b9c2bd; color: #444; }'
+    'hr { border: none; border-top: 1px solid #ddd; margin: 10pt 0; }'
+    'pre { background-color: #f5f6f7; padding: 5pt 7pt; white-space: pre-wrap; font-size: 9pt; }'
+    'code { font-family: "monospace"; font-size: 9pt; background-color: #f3f4f6; }'
+    'table { border-collapse: collapse; width: 100%; }'
+    'th, td { border: 1px solid #ccc; padding: 3pt 5pt; font-size: 10pt; }'
+    'a { color: #0b57d0; text-decoration: underline; }'
+    '.glossary-section h3 { color: #b3261e; }'
+)
+
+
+def _sanitize_export_html(body_html):
+    """Strip active content from client-supplied interpretation HTML before typesetting."""
+    html = re.sub(r'(?is)<(script|style|iframe|object|embed|noscript|template|link|meta)\b[^>]*>.*?</\1\s*>', '', body_html)
+    html = re.sub(r'(?is)<(script|style|iframe|object|embed|link|meta)\b[^>]*/?>', '', html)
+    html = re.sub(r'(?i)\son[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)', '', html)
+    html = re.sub(r'(?i)javascript\s*:', '', html)
+    html = re.sub(r'(?is)<img\b[^>]*>', '', html)
+    return html
+
+
+def _collect_export_hrefs(body_html):
+    """Return unique http(s) links referenced in the body HTML."""
+    import html as html_lib
+    urls = []
+    for m in re.finditer(r'href\s*=\s*"([^"]+)"', body_html):
+        uri = html_lib.unescape(m.group(1)).strip()
+        if uri.startswith(('http://', 'https://')) and uri not in urls:
+            urls.append(uri)
+    return urls
+
+
+def _build_interpretation_pdf(body_html, lang='zh', now=None):
+    """Typeset interpretation HTML into A4 PDF bytes with PyMuPDF Story.
+
+    Raises RuntimeError('pdf_engine_unavailable') when PyMuPDF lacks Story.
+    """
+    try:
+        import fitz
+    except Exception:
+        raise RuntimeError('pdf_engine_unavailable')
+    if not hasattr(fitz, 'Story'):
+        raise RuntimeError('pdf_engine_unavailable')
+
+    import html as html_lib
+    is_en = (lang or 'zh').lower() == 'en'
+    stamp_dt = now or time.localtime()
+    heading = 'Paper Interpretation' if is_en else '论文解读结果'
+    meta = ('Generated: ' if is_en else '生成时间：') + time.strftime('%Y-%m-%d %H:%M', stamp_dt)
+    doc_title = ('ANSAPRA_Interpretation_' if is_en else '解读结果_') + time.strftime('%Y-%m-%d', stamp_dt)
+
+    full_html = (
+        '<html><body>'
+        '<div class="doc-head"><h1>' + heading + '</h1><div class="meta">' + html_lib.escape(meta) + '</div></div>'
+        '<div class="doc-body">' + _sanitize_export_html(body_html) + '</div>'
+        '</body></html>'
+    )
+
+    tmp_writer = tempfile.NamedTemporaryFile(prefix='ansapra_pdf_', suffix='.pdf', delete=False)
+    tmp_writer.close()
+    tmp_out = tempfile.NamedTemporaryFile(prefix='ansapra_pdf_out_', suffix='.pdf', delete=False)
+    tmp_out.close()
+    try:
+        story = fitz.Story(html=full_html, user_css=_EXPORT_PDF_CSS)
+        writer = fitz.DocumentWriter(tmp_writer.name)
+        mediabox = fitz.paper_rect('a4')
+        where = mediabox + (45, 46, -45, -58)
+        more = 1
+        pages = 0
+        while more:
+            dev = writer.begin_page(mediabox)
+            more, _ = story.place(where)
+            story.draw(dev)
+            writer.end_page()
+            pages += 1
+            if pages >= 200:
+                break
+        writer.close()
+
+        doc = fitz.open(tmp_writer.name)
+        # Footer page numbers: ANSAPRA · n / N
+        total = doc.page_count
+        for i, page in enumerate(doc):
+            label = 'ANSAPRA  ·  %d / %d' % (i + 1, total)
+            try:
+                tw = fitz.get_text_length(label, fontname='helv', fontsize=8)
+            except Exception:
+                tw = len(label) * 4.5
+            x = (page.rect.width - tw) / 2.0
+            page.insert_text((x, page.rect.height - 24), label, fontname='helv', fontsize=8, color=(0.45, 0.45, 0.45))
+
+        # Clickable links for URLs that fit on one line
+        hrefs = _collect_export_hrefs(body_html)
+        if hrefs:
+            for page in doc:
+                for uri in hrefs:
+                    hits = []
+                    try:
+                        hits = page.search_for(uri)
+                    except Exception:
+                        hits = []
+                    for r in hits:
+                        try:
+                            page.insert_link({'kind': fitz.LINK_URI, 'from': r, 'uri': uri})
+                        except Exception:
+                            pass
+
+        try:
+            doc.subset_fonts()
+        except Exception as subset_err:
+            logger.warning('PDF font subsetting skipped: %s', subset_err)
+        try:
+            doc.set_metadata({'title': doc_title, 'author': 'ANSAPRA', 'creator': 'ANSAPRA', 'producer': 'ANSAPRA'})
+        except Exception:
+            pass
+        doc.save(tmp_out.name, garbage=4, deflate=True)
+        doc.close()
+        with open(tmp_out.name, 'rb') as fh:
+            return fh.read()
+    finally:
+        for p in (tmp_writer.name, tmp_out.name):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+
+
+@app.route('/api/export-pdf', methods=['POST'])
+def export_interpretation_pdf():
+    """Generate a real PDF file for the current interpretation and return it as a download."""
+    data = request.get_json(silent=True) or {}
+    body_html = data.get('html') or ''
+    if not isinstance(body_html, str) or not body_html.strip():
+        return jsonify({'success': False, 'message': '缺少解读内容'}), 400
+    if len(body_html) > 800000:
+        return jsonify({'success': False, 'message': '解读内容过长，无法导出'}), 413
+    lang = 'en' if str(data.get('lang', 'zh')).lower() == 'en' else 'zh'
+    try:
+        pdf_bytes = _build_interpretation_pdf(body_html, lang=lang)
+    except RuntimeError as e:
+        if str(e) == 'pdf_engine_unavailable':
+            return jsonify({'success': False, 'code': 'pdf_engine_unavailable', 'message': '服务器未安装 PDF 生成组件'}), 501
+        logger.error('PDF export runtime error: %s', traceback.format_exc())
+        return jsonify({'success': False, 'message': 'PDF 生成失败'}), 500
+    except Exception as e:
+        logger.error('PDF export failed: %s\n%s', e, traceback.format_exc())
+        return jsonify({'success': False, 'message': 'PDF 生成失败'}), 500
+
+    resp = send_file(
+        io.BytesIO(pdf_bytes),
+        mimetype='application/pdf',
+        as_attachment=True,
+        download_name='ANSAPRA_Interpretation_%s.pdf' % time.strftime('%Y-%m-%d'),
+    )
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5002))
     app.run(host='0.0.0.0', port=port, debug=os.environ.get('FLASK_DEBUG') == '1')

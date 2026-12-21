@@ -3700,12 +3700,79 @@ function openInterpretationPrintWindow() {
     }, 350);
 }
 
-// 下载 = 导出 PDF（不再下载纯文本 txt）
-function downloadResult() {
-    openInterpretationPrintWindow();
+// 取页面上的解读正文（清掉内联字号/字体，交给导出样式统一控制）
+function getInterpretationExportHTML() {
+    const source = document.getElementById('interpretation-content');
+    const clone = source ? source.cloneNode(true) : document.createElement('div');
+    clone.querySelectorAll('[style]').forEach(function (el) {
+        el.style.fontSize = '';
+        el.style.fontFamily = '';
+    });
+    clone.removeAttribute('id');
+    clone.removeAttribute('class');
+    clone.removeAttribute('style');
+    return clone.innerHTML;
 }
 
-// 打印 / PDF
+// 下载 = 直接生成 PDF 文件并触发浏览器下载（不再走打印对话框，也不再下载 txt）
+async function downloadResult(button) {
+    if (AppState.isExportingPDF) return;
+    const btn = (button && button.tagName === 'BUTTON')
+        ? button
+        : document.querySelector('.result-actions button[data-i18n="download"]');
+    const prevText = btn ? btn.textContent : '';
+    const isEn = (localStorage.getItem('language') || 'zh') === 'en';
+    AppState.isExportingPDF = true;
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = isEn ? 'Generating PDF...' : '正在生成 PDF...';
+    }
+    try {
+        const resp = await fetch('/api/export-pdf', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ html: getInterpretationExportHTML(), lang: isEn ? 'en' : 'zh' })
+        });
+        if (!resp.ok) {
+            let info = {};
+            try { info = await resp.json(); } catch (e) { /* 非 JSON 错误体 */ }
+            const err = new Error(info.message || ('HTTP ' + resp.status));
+            err.code = info.code || '';
+            throw err;
+        }
+        const blob = await resp.blob();
+        if (!blob || blob.size < 500) throw new Error('generated PDF is empty');
+        const stamp = new Date().toISOString().slice(0, 10);
+        const filename = (isEn ? 'ANSAPRA_Interpretation_' : '解读结果_') + stamp + '.pdf';
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+        showNotification(isEn ? 'PDF downloaded' : 'PDF 已开始下载', 'success');
+    } catch (e) {
+        console.error('导出 PDF 失败:', e);
+        if (e && e.code === 'pdf_engine_unavailable') {
+            showNotification(isEn ? 'Server PDF engine unavailable, opening print dialog as fallback' : '服务器 PDF 组件不可用，已打开打印窗口，请选择「另存为 PDF」', 'warning');
+            openInterpretationPrintWindow();
+        } else {
+            showNotification((isEn ? 'PDF export failed: ' : 'PDF 导出失败：') + (e && e.message ? e.message : ''), 'error');
+        }
+    } finally {
+        AppState.isExportingPDF = false;
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = prevText || (isEn ? 'Download PDF' : '下载 PDF');
+        }
+    }
+}
+
+// 打印 / PDF：保留浏览器打印入口
 function printInterpretation() {
     openInterpretationPrintWindow();
 }
