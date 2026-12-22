@@ -3,6 +3,14 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.22] — 2026-12-23
+
+### Fixed
+- **Font sample cards no longer follow the reading font/size.** `reading-typography.js` applied the chosen reading font family and scaled font size (`--reading-scale`) to every node inside `#settings-page`, including the six `.font-option` cards, so each card's sample text was re-rendered in the currently selected reading font (all cards looked identical) and grew/shrunk with the size slider. `.font-option`, `.font-preview`, `.font-sample`, `.font-name` and `.font-description` are now excluded from `EXCLUDE`, so each card shows its own typeface at the fixed 15px sample size; the separate "Live Preview" box still follows the reader settings.
+
+### Changed
+- Cache-busting version: `reading-typography.js?v=3` in `templates/index.html`.
+
 ## [2.2.21] — 2026-12-22
 
 ### Fixed

@@ -18,7 +18,10 @@
         'button', '.btn', '.settings-tab', '.spinner', '.fa', 'svg', 'img',
         'video', 'iframe', 'script', 'style',
         'input[type="checkbox"]', 'input[type="radio"]', 'input[type="button"]',
-        'input[type="submit"]', 'input[type="file"]'
+        'input[type="submit"]', 'input[type="file"]',
+        // 2.2.22：字体库样张卡片要展示每个字体「本来的样子」，
+        // 不能跟着阅读字号/阅读字族一起变，否则所有卡片长得一样。
+        '.font-option', '.font-preview', '.font-sample', '.font-name', '.font-description'
     ].join(', ');
 
     var PAGE_SELECTOR = '#settings-page, #interpretation-page, #fullscreen-interpretation-modal';
