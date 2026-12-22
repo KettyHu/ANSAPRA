@@ -25,7 +25,7 @@ class LanguageManager {
     async loadTranslations() {
         try {
             // 尝试使用相对路径加载翻译文件
-            const response = await fetch('static/lang/translations.json?v=139');
+            const response = await fetch('static/lang/translations.json?v=140');
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
@@ -164,12 +164,16 @@ class LanguageManager {
                     paintReadingArea('font-family', "'Microsoft YaHei', sans-serif");
                 }
                 
-                // 应用自定义背景图片
+                // 应用自定义背景图片（带透明度，统一走 settings.js 的 applyCustomBackground）
                 if (settings.custom_background) {
-                    document.body.style.backgroundImage = `url(${settings.custom_background})`;
-                    document.body.style.backgroundSize = 'cover';
-                    document.body.style.backgroundAttachment = 'fixed';
-                    document.body.style.backgroundPosition = 'center';
+                    if (typeof applyCustomBackground === 'function') {
+                        applyCustomBackground(settings.custom_background, settings.custom_background_opacity);
+                    } else {
+                        document.body.style.backgroundImage = `url(${settings.custom_background})`;
+                        document.body.style.backgroundSize = 'cover';
+                        document.body.style.backgroundAttachment = 'fixed';
+                        document.body.style.backgroundPosition = 'center';
+                    }
                 }
             } catch (error) {
                 console.error('解析字体设置失败:', error);

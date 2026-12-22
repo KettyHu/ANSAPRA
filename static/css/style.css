@@ -466,15 +466,6 @@ h3 {
     min-height: 80px;
 }
 
-/* 预览信息样式 */
-.preview-info {
-    background: #f8fafc;
-    padding: 10px 15px;
-    border-radius: 8px;
-    border-left: 4px solid #3b82f6;
-    font-family: 'Microsoft YaHei', sans-serif;
-}
-
 /* 响应式调整 */
 @media (max-width: 1200px) {
     .font-family-grid {

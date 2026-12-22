@@ -558,7 +558,6 @@ function loadVisualSettings() {
                         <div class="preview-box" id="font-preview-box">
                             <p style="margin: 0; line-height: 1.6;"><span data-i18n="preview-text">This is preview text showing the current font settings.</span></p>
                         </div>
-                        <p class="preview-info" id="font-info" style="font-size: 12px; color: #666; margin-top: 8px;"></p>
                     </div>
                 </div>
             </div>
@@ -576,6 +575,13 @@ function loadVisualSettings() {
                 </div>
                 <p class="help-text" data-i18n="background-image-support">Supports JPG, PNG formats, recommended size 1920x1080, file size not exceeding 20MB</p>
                 <div id="background-preview" style="margin-top: 10px;"></div>
+                <div id="bg-opacity-control" style="display: none; margin-top: 12px;">
+                    <label for="bg-opacity-slider" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span data-i18n="background-opacity">Background Opacity</span>
+                        <span id="bg-opacity-value" style="font-weight: bold; min-width: 48px; text-align: right;">60%</span>
+                    </label>
+                    <input type="range" id="bg-opacity-slider" min="0" max="100" step="5" value="60" style="width: 100%; margin-top: 6px;">
+                </div>
             </div>
             
             <div class="form-group">
@@ -622,7 +628,6 @@ function loadVisualSettings() {
         radio.addEventListener('change', function() {
             if (this.checked) {
                 updateFontPreview();
-                updateFontInfo();
             }
         });
     });
@@ -645,6 +650,11 @@ function loadVisualSettings() {
         radio.addEventListener('change', function() {
             if (this.checked) {
                 applyTheme(this.value);
+                // 换主题后纸色变了，自定义背景的底色混合层要跟着重算
+                const current = JSON.parse(localStorage.getItem('visualSettings') || '{}');
+                if (current.custom_background) {
+                    applyCustomBackground(current.custom_background, current.custom_background_opacity);
+                }
             }
         });
     });
@@ -653,6 +663,21 @@ function loadVisualSettings() {
     const uploadInput = document.getElementById('background-upload');
     if (uploadInput) {
         uploadInput.addEventListener('change', handleBackgroundUpload);
+    }
+
+    // 背景图片透明度滑块
+    const bgOpacitySlider = document.getElementById('bg-opacity-slider');
+    if (bgOpacitySlider) {
+        bgOpacitySlider.addEventListener('input', function() {
+            const valueDisplay = document.getElementById('bg-opacity-value');
+            if (valueDisplay) valueDisplay.textContent = `${this.value}%`;
+            const current = JSON.parse(localStorage.getItem('visualSettings') || '{}');
+            if (current.custom_background) {
+                current.custom_background_opacity = this.value;
+                localStorage.setItem('visualSettings', JSON.stringify(current));
+                applyCustomBackground(current.custom_background, this.value);
+            }
+        });
     }
     
     // 延迟加载保存的设置，确保表单控件已经完全创建
@@ -735,25 +760,6 @@ function updateFontPreview() {
             console.warn('阅读字体同步失败', typographyError);
         }
     }
-}
-
-// 更新字体信息
-function updateFontInfo() {
-    const infoElement = document.getElementById('font-info');
-    if (!infoElement) return;
-    
-    const chineseFont = document.querySelector('input[name="chinese_font"]:checked')?.value;
-    
-    let chineseName = "微软雅黑";
-    if (chineseFont?.includes('LXGW WenKai TC')) chineseName = "霞鹜文楷";
-    if (chineseFont?.includes('STKaiti')) chineseName = "华文楷体";
-    if (chineseFont?.includes('Noto Serif SC')) chineseName = "思源宋体";
-    
-    const fontSize = document.getElementById('font-size-slider')?.value || "18";
-    const lineHeight = document.getElementById('line-height-select')?.value || "1.6";
-    const letterSpacing = document.getElementById('letter-spacing-select')?.value || "0px";
-    
-    infoElement.textContent = `当前设置：${chineseName} | 字号：${fontSize}px | 行高：${lineHeight} | 字间距：${letterSpacing}`;
 }
 
 // 应用主题
@@ -870,6 +876,14 @@ function applyTheme(theme) {
 // 保存视觉设置
 function saveVisualSettings() {
     const settings = collectVisualSettings();
+    // 自定义背景与透明度不在表单里收集，保存时要保留，不能被覆盖掉
+    const previous = JSON.parse(localStorage.getItem('visualSettings') || '{}');
+    if (previous.custom_background) {
+        settings.custom_background = previous.custom_background;
+        if (previous.custom_background_opacity !== undefined) {
+            settings.custom_background_opacity = previous.custom_background_opacity;
+        }
+    }
     localStorage.setItem('visualSettings', JSON.stringify(settings));
     
     // 更新用户设置（如果已登录）
@@ -984,12 +998,16 @@ function applyVisualSettings(settings) {
         });
     }
     
-    // 应用自定义背景
+    // 应用自定义背景（带透明度：图片与当前主题纸色按比例混合）
     if (settings.custom_background) {
-        document.body.style.backgroundImage = `url(${settings.custom_background})`;
-        document.body.style.backgroundSize = 'cover';
-        document.body.style.backgroundAttachment = 'fixed';
-        document.body.style.backgroundPosition = 'center';
+        const pct = settings.custom_background_opacity !== undefined ? String(settings.custom_background_opacity) : '60';
+        const bgSlider = document.getElementById('bg-opacity-slider');
+        const bgValue = document.getElementById('bg-opacity-value');
+        const bgRow = document.getElementById('bg-opacity-control');
+        if (bgSlider) bgSlider.value = pct;
+        if (bgValue) bgValue.textContent = `${pct}%`;
+        if (bgRow) bgRow.style.display = 'block';
+        applyCustomBackground(settings.custom_background, pct);
     }
     
     // 更新字体预览和应用
@@ -1102,18 +1120,48 @@ function handleBackgroundUpload(event) {
     reader.readAsDataURL(file);
 }
 
-// 设置背景图片
-function setAsBackground(imageUrl) {
-    document.body.style.backgroundImage = `url(${imageUrl})`;
+// 把 #rrggbb 转成 [r, g, b]；解析失败返回 null
+function hexToRgb(hex) {
+    hex = (hex || '').trim().replace('#', '');
+    if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+    if (!/^[0-9a-fA-F]{6}$/.test(hex)) return null;
+    return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
+}
+
+// 应用自定义背景图：opacity 0-100，100 为原图，0 为完全看不见。
+// 做法是在图片上叠一层「当前主题纸色 × (1 - 不透明度)」的渐变，图片本身不动。
+function applyCustomBackground(imageUrl, opacity) {
+    if (!imageUrl) return;
+    let pct = Number(opacity);
+    if (isNaN(pct)) pct = 60;
+    pct = Math.max(0, Math.min(100, pct));
+    const veilAlpha = (1 - pct / 100).toFixed(3);
+    const paper = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim() || '#faf9f5';
+    const rgb = hexToRgb(paper) || [250, 249, 245];
+    const veil = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${veilAlpha})`;
+    document.body.style.backgroundImage = `linear-gradient(${veil}, ${veil}), url(${imageUrl})`;
     document.body.style.backgroundSize = 'cover';
     document.body.style.backgroundAttachment = 'fixed';
     document.body.style.backgroundPosition = 'center';
-    
+    document.body.style.backgroundRepeat = 'no-repeat';
+}
+
+// 设置背景图片
+function setAsBackground(imageUrl) {
+    const bgSlider = document.getElementById('bg-opacity-slider');
+    const bgValue = document.getElementById('bg-opacity-value');
+    const bgRow = document.getElementById('bg-opacity-control');
+    const pct = bgSlider ? bgSlider.value : '60';
+    if (bgValue) bgValue.textContent = `${pct}%`;
+    if (bgRow) bgRow.style.display = 'block';
+    applyCustomBackground(imageUrl, pct);
+
     // 保存到localStorage
     const visualSettings = JSON.parse(localStorage.getItem('visualSettings') || '{}');
     visualSettings.custom_background = imageUrl;
+    visualSettings.custom_background_opacity = pct;
     localStorage.setItem('visualSettings', JSON.stringify(visualSettings));
-    
+
     showNotification('背景图片已应用', 'success');
 }
 
@@ -1121,22 +1169,26 @@ function setAsBackground(imageUrl) {
 function removeBackground() {
     document.body.style.backgroundImage = '';
     document.body.style.backgroundColor = '';
-    
+
     // 恢复主题颜色
     const theme = document.querySelector('input[name="theme"]:checked')?.value || 'B';
     applyTheme(theme);
-    
+
     const preview = document.getElementById('background-preview');
     if (preview) preview.innerHTML = '';
-    
+
     const removeBtn = document.getElementById('remove-bg-btn');
     if (removeBtn) removeBtn.style.display = 'none';
-    
+
+    const bgRow = document.getElementById('bg-opacity-control');
+    if (bgRow) bgRow.style.display = 'none';
+
     // 清除localStorage中的背景设置
     const visualSettings = JSON.parse(localStorage.getItem('visualSettings') || '{}');
     delete visualSettings.custom_background;
+    delete visualSettings.custom_background_opacity;
     localStorage.setItem('visualSettings', JSON.stringify(visualSettings));
-    
+
     showNotification('背景图片已移除', 'success');
 }
 
@@ -1778,4 +1830,5 @@ window.saveSettings = saveSettings;
 window.resetSettings = resetSettings;
 window.deleteAccount = deleteAccount;
 window.removeBackground = removeBackground;
+window.applyCustomBackground = applyCustomBackground;
 window.updateFormElementsWithSavedSettings = updateFormElementsWithSavedSettings;

@@ -3,6 +3,18 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.18] — 2026-12-22
+
+### Added
+- **Background image opacity control.** The Visual Settings page now shows a "Background Opacity / 背景图片透明度" slider (0–100%, step 5, default 60%) whenever a custom background is applied. The chosen image stays the same; a theme-paper-coloured veil (`--paper`, alpha = 1 − opacity) is layered on top via `applyCustomBackground(url, opacity)`, so 100% shows the raw image and 0% hides it completely. The value is stored in `localStorage.visualSettings.custom_background_opacity`, restored on reload (settings page and `language.js`), recalculated when the theme changes, and kept when the user clicks Save (previously saving the visual settings dropped the custom background key). The slider row is hidden after "Remove Background".
+- Translation keys `background-opacity` (en: "Background Opacity", zh: "背景图片透明度").
+
+### Fixed
+- **Removed the empty strip under the live font preview.** `#font-info` (`.preview-info`, a pale pill with a blue left border) was only filled after picking a Chinese font, so on first open it rendered as a blank bar. The element, `updateFontInfo()` and its CSS rule are gone.
+
+### Changed
+- Cache busters: `style.css?v=134`, `settings.js?v=139`, `language.js?v=140`, `translations.json?v=140`.
+
 ## [2.2.17] — 2026-12-21
 
 ### Added
