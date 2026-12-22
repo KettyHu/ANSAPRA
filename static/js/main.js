@@ -4291,6 +4291,23 @@ function applySettings(settings) {
         console.warn('阅读字体同步失败', typographyError);
     }
 
+    // 2.2.21：换主题 / 保存设置 / 重新登录后，把自定义背景（连同透明度）重新铺上
+    try {
+        const savedVisual = JSON.parse(localStorage.getItem('visualSettings') || '{}');
+        if ((!savedVisual.custom_background || savedVisual.custom_background_opacity === undefined)
+            && settings.visual && settings.visual.custom_background) {
+            savedVisual.custom_background = savedVisual.custom_background || settings.visual.custom_background;
+            if (savedVisual.custom_background_opacity === undefined && settings.visual.custom_background_opacity !== undefined) {
+                savedVisual.custom_background_opacity = settings.visual.custom_background_opacity;
+            }
+        }
+        if (savedVisual.custom_background && typeof window.applyCustomBackground === 'function') {
+            window.applyCustomBackground(savedVisual.custom_background, savedVisual.custom_background_opacity);
+        }
+    } catch (bgError) {
+        console.warn('应用自定义背景失败', bgError);
+    }
+
     // 应用语言设置
     if (settings.language) {
         AppState.language = settings.language;

@@ -363,6 +363,31 @@ function loadVisualSettings() {
     
     container.innerHTML = `
         <form id="visual-settings-form">
+            <div class="form-group bg-custom-group">
+                <label><span data-i18n="custom-background-image">Custom Background Image</span></label>
+                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px;">
+                    <input type="file" id="background-upload" accept="image/*" style="display: none;">
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('background-upload').click()">
+                        <span data-i18n="select-image">Select Image</span>
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="removeBackground()" id="remove-bg-btn" style="display: none;">
+                        <span data-i18n="remove-background">Remove Background</span>
+                    </button>
+                </div>
+                <p class="help-text" data-i18n="background-image-support">Supports JPG, PNG formats, recommended size 1920x1080, file size not exceeding 20MB</p>
+                <div id="background-preview" style="margin-top: 10px;"></div>
+                <div id="bg-opacity-control" style="display: none; margin-top: 12px;">
+                    <label for="bg-opacity-slider" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span data-i18n="background-opacity">Background Opacity</span>
+                        <span id="bg-opacity-value" style="font-weight: bold; min-width: 48px; text-align: right;">60%</span>
+                    </label>
+                    <input type="range" id="bg-opacity-slider" min="0" max="100" step="5" value="60" style="width: 100%; margin-top: 6px;">
+                    <div id="bg-opacity-preview" class="bg-opacity-preview" aria-hidden="true">
+                        <div id="bg-opacity-veil" class="bg-opacity-veil"></div>
+                    </div>
+                </div>
+            </div>
+
             <div class="form-group">
                 <label><span data-i18n="background-themes">1. Background Themes</span></label>
                 <div class="radio-group">
@@ -559,28 +584,6 @@ function loadVisualSettings() {
                             <p style="margin: 0; line-height: 1.6;"><span data-i18n="preview-text">This is preview text showing the current font settings.</span></p>
                         </div>
                     </div>
-                </div>
-            </div>
-            
-            <div class="form-group">
-                <label><span data-i18n="custom-background-image">Custom Background Image</span></label>
-                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px;">
-                    <input type="file" id="background-upload" accept="image/*" style="display: none;">
-                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('background-upload').click()">
-                        <span data-i18n="select-image">Select Image</span>
-                    </button>
-                    <button type="button" class="btn btn-outline-secondary" onclick="removeBackground()" id="remove-bg-btn" style="display: none;">
-                        <span data-i18n="remove-background">Remove Background</span>
-                    </button>
-                </div>
-                <p class="help-text" data-i18n="background-image-support">Supports JPG, PNG formats, recommended size 1920x1080, file size not exceeding 20MB</p>
-                <div id="background-preview" style="margin-top: 10px;"></div>
-                <div id="bg-opacity-control" style="display: none; margin-top: 12px;">
-                    <label for="bg-opacity-slider" style="display: flex; justify-content: space-between; align-items: center;">
-                        <span data-i18n="background-opacity">Background Opacity</span>
-                        <span id="bg-opacity-value" style="font-weight: bold; min-width: 48px; text-align: right;">60%</span>
-                    </label>
-                    <input type="range" id="bg-opacity-slider" min="0" max="100" step="5" value="60" style="width: 100%; margin-top: 6px;">
                 </div>
             </div>
             
@@ -1128,6 +1131,35 @@ function hexToRgb(hex) {
     return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
 }
 
+// 当前主题的纸色 [r, g, b]
+function getPaperRgb() {
+    const paper = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim() || '#faf9f5';
+    return hexToRgb(paper) || [250, 249, 245];
+}
+
+function escapeCssUrl(url) {
+    return String(url).replace(/"/g, '%22').replace(/\s/g, '%20');
+}
+
+// 设置页里的背景小预览：图片 + 与页面相同的纸色遮罩，拖滑杆当场可见
+function updateBgOpacityPreview(imageUrl, pct) {
+    const box = document.getElementById('bg-opacity-preview');
+    const veil = document.getElementById('bg-opacity-veil');
+    if (!box) return;
+    if (!imageUrl) {
+        box.style.backgroundImage = '';
+        return;
+    }
+    let p = Number(pct);
+    if (isNaN(p)) p = 60;
+    p = Math.max(0, Math.min(100, p));
+    box.style.backgroundImage = `url("${escapeCssUrl(imageUrl)}")`;
+    if (veil) {
+        const rgb = getPaperRgb();
+        veil.style.background = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${(1 - p / 100).toFixed(3)})`;
+    }
+}
+
 // 应用自定义背景图：opacity 0-100，100 为原图，0 为完全看不见。
 // 做法是在图片上叠一层「当前主题纸色 × (1 - 不透明度)」的渐变，图片本身不动。
 function applyCustomBackground(imageUrl, opacity) {
@@ -1136,14 +1168,14 @@ function applyCustomBackground(imageUrl, opacity) {
     if (isNaN(pct)) pct = 60;
     pct = Math.max(0, Math.min(100, pct));
     const veilAlpha = (1 - pct / 100).toFixed(3);
-    const paper = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim() || '#faf9f5';
-    const rgb = hexToRgb(paper) || [250, 249, 245];
+    const rgb = getPaperRgb();
     const veil = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${veilAlpha})`;
-    document.body.style.backgroundImage = `linear-gradient(${veil}, ${veil}), url(${imageUrl})`;
+    document.body.style.backgroundImage = `linear-gradient(${veil}, ${veil}), url("${escapeCssUrl(imageUrl)}")`;
     document.body.style.backgroundSize = 'cover';
     document.body.style.backgroundAttachment = 'fixed';
     document.body.style.backgroundPosition = 'center';
     document.body.style.backgroundRepeat = 'no-repeat';
+    updateBgOpacityPreview(imageUrl, pct);
 }
 
 // 设置背景图片
@@ -1155,6 +1187,10 @@ function setAsBackground(imageUrl) {
     if (bgValue) bgValue.textContent = `${pct}%`;
     if (bgRow) bgRow.style.display = 'block';
     applyCustomBackground(imageUrl, pct);
+    updateBgOpacityPreview(imageUrl, pct);
+    if (bgRow && typeof bgRow.scrollIntoView === 'function') {
+        setTimeout(function () { bgRow.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+    }
 
     // 保存到localStorage
     const visualSettings = JSON.parse(localStorage.getItem('visualSettings') || '{}');
@@ -1391,6 +1427,7 @@ async function saveSettings() {
         }
         
         // 收集视觉设置
+        const prevVisual = JSON.parse(localStorage.getItem('visualSettings') || '{}');
         const visualSettings = {
             theme: document.querySelector('input[name="theme"]:checked')?.value || 'B',
             font_size: document.getElementById('font-size-slider')?.value || '18',
@@ -1398,8 +1435,12 @@ async function saveSettings() {
             line_height: document.getElementById('line-height-select')?.value || '1.6',
             letter_spacing: document.getElementById('letter-spacing-select')?.value || '0px',
             text_color: document.querySelector('input[name="text_color"]:checked')?.value || 'dark_purple',
-            custom_background: JSON.parse(localStorage.getItem('visualSettings') || '{}').custom_background || null
+            custom_background: prevVisual.custom_background || null
         };
+        // 自定义背景的透明度不在表单里收集，保存时必须原样带过去，否则会被冲回 60%
+        if (prevVisual.custom_background_opacity !== undefined) {
+            visualSettings.custom_background_opacity = prevVisual.custom_background_opacity;
+        }
         
         // 收集语言设置
         const language = document.querySelector('input[name="language"]:checked')?.value || 'zh';

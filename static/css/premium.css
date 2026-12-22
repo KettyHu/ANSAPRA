@@ -3257,3 +3257,35 @@ body #explore-projects .explore-footnote {
     color: #0f4c43;
     background: rgba(15, 76, 67, .08);
 }
+
+/* ===== 2.2.21 背景透明度：滑杆样式 + 设置页实时预览 ===== */
+#bg-opacity-slider {
+    accent-color: var(--accent, #0f4c43);
+    height: 24px;
+    cursor: pointer;
+}
+.bg-opacity-preview {
+    position: relative;
+    height: 96px;
+    margin-top: 8px;
+    border: 1px solid var(--line, #e2ded4);
+    border-radius: 10px;
+    background-size: cover;
+    background-position: center;
+    overflow: hidden;
+}
+.bg-opacity-veil {
+    position: absolute;
+    inset: 0;
+    transition: background .08s linear;
+}
+.bg-opacity-preview::after {
+    content: "预览 Preview";
+    position: absolute;
+    left: 10px;
+    bottom: 6px;
+    font-size: 11px;
+    letter-spacing: .04em;
+    color: var(--muted, #78827c);
+    opacity: .85;
+}

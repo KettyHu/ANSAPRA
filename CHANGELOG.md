@@ -3,6 +3,18 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.21] — 2026-12-22
+
+### Fixed
+- **Background opacity was lost on "Save settings".** `saveSettings()` rebuilt `visualSettings` from the form and wrote it back to `localStorage` without `custom_background_opacity`, so every save silently reset the slider to the 60% default (and other paths reading it saw `undefined`). The previous opacity is now carried over, exactly like `custom_background`.
+- **Custom background is re-applied after every settings apply.** `applySettings()` in `main.js` now re-applies the saved custom background (with its opacity) after the theme palette is set, so saving, logging in or restoring server-side settings no longer drops the image.
+- `applyCustomBackground()` now writes the image URL quoted and escaped (`url("…")`, `"` → `%22`, whitespace → `%20`), fixing data URLs that previously produced an invalid CSS declaration and left the background blank.
+
+### Changed
+- **The Custom Background Image block moved to the top of the Visual Settings tab** (it used to sit at the very bottom of a long page, below the fold). Applying an image scrolls the opacity row into view.
+- **Live preview inside the settings card:** a 96px thumbnail (`#bg-opacity-preview` + `#bg-opacity-veil`) shows the image with the same theme-paper veil as the page, updating while the slider is dragged; the range input uses the theme accent colour.
+- Cache-busting versions: `premium.css?v=149`, `main.js?v=152`, `settings.js?v=140` in `templates/index.html`.
+
 ## [2.2.20] — 2026-12-22
 
 ### Added
