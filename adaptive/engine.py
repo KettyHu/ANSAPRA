@@ -460,6 +460,51 @@ class AdaptiveEngine:
             "explain": ("\u5224\u5b9a\u4f9d\u636e\uff1a" if language != "en" else "Rule used: ") + unit["type_reason"],
         }
 
+    def quiz_bank(self, paper_id, order=None, language="zh"):
+        """Every unit's check item for a stored paper, with answer keys.
+
+        Used by the downloadable question set. Units follow the adaptive plan
+        order when ``order`` is supplied, then fall back to the stored paper
+        order so no unit is ever dropped.
+        """
+        paper = self.store.load_paper(paper_id)
+        if not paper:
+            raise ValueError("unknown paper")
+        units = list(paper["units"])
+        if order:
+            by_id = {u["unit_id"]: u for u in units}
+            ordered, seen = [], set()
+            for uid in order:
+                if uid in by_id and uid not in seen:
+                    ordered.append(by_id[uid])
+                    seen.add(uid)
+            for u in units:
+                if u["unit_id"] not in seen:
+                    ordered.append(u)
+            units = ordered
+        items = []
+        for i, unit in enumerate(units):
+            item = self._build_item(paper, unit, language)
+            label = unit.get("type_label_en") if language == "en" else unit.get("type_label_zh")
+            items.append({
+                "index": i + 1,
+                "unit_id": unit["unit_id"],
+                "type": unit.get("type"),
+                "type_label": label or unit.get("type", ""),
+                "kind": item.get("kind"),
+                "question": item.get("question", ""),
+                "stem": item.get("stem", ""),
+                "options": list(item.get("options") or []),
+                "answer_index": int(item.get("answer_index") or 0),
+                "explain": item.get("explain", ""),
+            })
+        return {
+            "paper_id": paper_id,
+            "title": paper.get("title", ""),
+            "language": "en" if language == "en" else "zh",
+            "items": items,
+        }
+
     def quiz(self, raw_key, paper_id, unit_id, language="zh"):
         paper = self.store.load_paper(paper_id)
         if not paper:

@@ -3237,3 +3237,23 @@ body #explore-projects .explore-footnote {
 .fullscreen-modal.split-right-collapsed .interp-splitter-v::after { opacity: 1; transform: translate(-50%, -50%) rotate(135deg); }
 .fullscreen-modal.split-top-collapsed .interp-splitter-h::after { opacity: 1; transform: translate(-50%, -50%) rotate(45deg); }
 .fullscreen-modal.split-bottom-collapsed .interp-splitter-h::after { opacity: 1; transform: translate(-50%, -50%) rotate(-135deg); }
+
+/* ===== 2.2.20 自适应阅读：刷新恢复 + 下载全部题目（带水印） ===== */
+.adaptive-export {
+    padding: 4px 12px;
+    border: 1px solid var(--accent, #0f4c43);
+    border-radius: 2px;
+    background: var(--accent, #0f4c43);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: opacity .15s ease;
+}
+.adaptive-export:hover { opacity: .88; }
+.adaptive-export:disabled { opacity: .55; cursor: default; }
+.adaptive-chip-done {
+    border-color: #0f4c43;
+    color: #0f4c43;
+    background: rgba(15, 76, 67, .08);
+}

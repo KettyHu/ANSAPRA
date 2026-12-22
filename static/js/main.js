@@ -44,7 +44,9 @@ const AppState = {
     currentPDFFile: null, // 新增：服务端 uploads 里的唯一文件名（刷新后仍可打开原文 PDF）
     currentInterpretation: null, // 新增：当前解读内容
     currentChartsData: null, // 新增：当前图表数据
-    currentOriginalContent: null // 新增：当前原文内容
+    currentOriginalContent: null, // 新增：当前原文内容
+    currentAdaptivePayload: null, // 自适应阅读计划（刷新后恢复面板用）
+    currentAdaptivePaperId: null // 自适应阅读计划在服务端的 paper_id
 };
 
 // DOM 元素
@@ -81,6 +83,8 @@ async function savePageState(originalContent, interpretation, chartsData) {
         AppState.currentChartsData = chartsData;
         
         // 保存到localStorage（作为备份）
+        const adaptivePayload = AppState.currentAdaptivePayload || null;
+        const adaptivePaperId = (adaptivePayload && adaptivePayload.paper_id) || AppState.currentAdaptivePaperId || null;
         const pageState = {
             originalContent: originalContent,
             interpretation: interpretation,
@@ -88,6 +92,9 @@ async function savePageState(originalContent, interpretation, chartsData) {
             // currentPDFUrl 是临时 blob 地址，刷新后失效；改存服务端文件名，刷新后可重新拼出地址
             pdfName: AppState.currentPDFName,
             pdfFile: AppState.currentPDFFile,
+            // 自适应阅读计划：刷新后直接还原面板，不必重新分析
+            adaptivePaperId: adaptivePaperId,
+            adaptive: adaptivePayload,
             timestamp: Date.now()
         };
         
@@ -110,7 +117,14 @@ async function savePageState(originalContent, interpretation, chartsData) {
                         localStorage.setItem('pageState', JSON.stringify(pageState));
                         console.log('页面状态已保存到本地存储（清除旧数据后）');
                     } catch (e2) {
-                        console.error('保存页面状态到本地存储失败（存储空间不足）:', e2);
+                        // 自适应计划体积较大：只丢它，保留解读本身
+                        try {
+                            const slim = Object.assign({}, pageState, { adaptive: null });
+                            localStorage.setItem('pageState', JSON.stringify(slim));
+                            console.warn('自适应计划超出本地存储配额，已保存其余状态');
+                        } catch (e3) {
+                            console.error('保存页面状态到本地存储失败（存储空间不足）:', e3);
+                        }
                     }
                 } else {
                     console.error('保存页面状态到本地存储失败:', e);
@@ -129,6 +143,7 @@ async function savePageState(originalContent, interpretation, chartsData) {
                     charts_data: chartsData,
                     pdf_name: AppState.currentPDFName,
                     pdf_file: AppState.currentPDFFile,
+                    adaptive_paper_id: adaptivePaperId,
                     language: AppState.language
                 };
                 
@@ -192,12 +207,16 @@ async function loadPageState() {
                     AppState.currentPDFName = interpretation.pdf_name;
                     // 恢复服务端原文 PDF（刷新后仍可打开整篇论文）
                     applyInterpretationPdf(interpretation);
+                    // 自适应计划：只恢复 paper_id，面板随后用 GET /api/v2/paper/<id> 重新排一遍
+                    AppState.currentAdaptivePaperId = interpretation.adaptive_paper_id || null;
+                    AppState.currentAdaptivePayload = null;
                     
                     console.log('页面状态已从服务器加载');
                     return {
                         originalContent: interpretation.original_content,
                         interpretation: interpretation.interpretation,
                         chartsData: interpretation.charts_data,
+                        adaptivePaperId: interpretation.adaptive_paper_id || null,
                         timestamp: interpretation.timestamp
                     };
                 } else {
@@ -227,6 +246,9 @@ async function loadPageState() {
                         AppState.currentPDFName = pageState.pdfName || AppState.currentPDFName;
                         AppState.currentPDFUrl = pdfUrlForFile(pageState.pdfFile);
                     }
+                    // 恢复自适应阅读计划（刷新后面板不再消失）
+                    AppState.currentAdaptivePaperId = pageState.adaptivePaperId || (pageState.adaptive && pageState.adaptive.paper_id) || null;
+                    AppState.currentAdaptivePayload = pageState.adaptive || null;
                     
                     console.log('页面状态已从本地存储加载');
                     return pageState;
@@ -524,6 +546,9 @@ function displaySavedPageState() {
                 }
             }
             
+            // 恢复自适应阅读面板（缓存立即渲染 + 后端刷新计划）
+            restoreAdaptivePanel();
+            
             // 滚动到结果区域
             DOM.resultsSection.scrollIntoView({ behavior: 'smooth' });
             
@@ -540,6 +565,42 @@ function displaySavedPageState() {
         } else {
             showNotification('显示保存的内容失败，请重试。', 'error');
         }
+    }
+}
+
+// 刷新 / 重新打开后恢复自适应阅读面板：
+// 1) 先用本地缓存的计划立即渲染，面板不会空白；
+// 2) 再向后端 GET /api/v2/paper/<paper_id> 取按最新学习模型重排的计划并重绘。
+async function restoreAdaptivePanel() {
+    if (!window.AdaptiveReader) return;
+    const host = document.getElementById('adaptive-panel');
+    if (!host) return;
+    const cached = AppState.currentAdaptivePayload;
+    const paperId = AppState.currentAdaptivePaperId || (cached && cached.paper_id) || null;
+    if (cached && cached.units && cached.units.length) {
+        try {
+            window.AdaptiveReader.render(cached);
+        } catch (e) {
+            console.warn('自适应面板缓存渲染失败', e);
+        }
+    } else if (host.hidden === false && !paperId) {
+        // 换了一篇没有自适应计划的论文时，清掉上一片残留
+        host.hidden = true;
+        host.textContent = '';
+    }
+    if (!paperId) return;
+    try {
+        const resp = await fetch('/api/v2/paper/' + encodeURIComponent(paperId), { credentials: 'include' });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (data && data.units && data.units.length) {
+            data.success = true;
+            AppState.currentAdaptivePayload = data;
+            AppState.currentAdaptivePaperId = data.paper_id || paperId;
+            window.AdaptiveReader.render(data);
+        }
+    } catch (e) {
+        console.warn('自适应计划刷新失败（保留本地缓存）', e);
     }
 }
 
@@ -757,6 +818,8 @@ function showApp() {
         AppState.currentPDFUrl = null;
         AppState.currentPDFName = null;
         AppState.currentPDFFile = null;
+        AppState.currentAdaptivePayload = null;
+        AppState.currentAdaptivePaperId = null;
         AppState.chatHistory = [];
         
         // 恢复上次查看的页面
@@ -1260,6 +1323,9 @@ async function reopenInterpretation(itemId) {
         AppState.currentPDFName = item.pdf_name;
         // 服务端记录带 pdf_url / pdf_file 时恢复整篇原文 PDF
         applyInterpretationPdf(item);
+        // 自适应计划：记录 paper_id，面板由 displaySavedPageState -> restoreAdaptivePanel 重新拉取
+        AppState.currentAdaptivePaperId = item.adaptive_paper_id || null;
+        AppState.currentAdaptivePayload = null;
         displaySavedPageState();
         showNotification('已恢复该论文的解读', 'success');
     } catch (err) {
@@ -3388,6 +3454,9 @@ async function startInterpretation() {
                 // 更新全局状态
                 AppState.currentOriginalContent = originalContentToSave;
                 AppState.currentInterpretation = data.interpretation;
+                // 记录自适应阅读计划（供刷新恢复 + 下载全部题目）
+                AppState.currentAdaptivePayload = data.adaptive || null;
+                AppState.currentAdaptivePaperId = (data.adaptive && data.adaptive.paper_id) || null;
                 // 图表数据会在generatePaperCharts函数中更新
                 
                 // 保存页面状态（立即保存，确保即使不进入全屏解读也能保存）
@@ -3632,6 +3701,26 @@ function clearInput() {
     DOM.resultsSection.style.display = 'none';
 }
 
+// 斜向平铺水印（CSS background 数据 URI）：用于浏览器端导出 PDF 与打印窗口
+// 所有对外导出的文件（PDF / 打印 / 图表）都必须带这层水印
+function buildWatermarkBackground() {
+    const svg =
+        "<svg xmlns='http://www.w3.org/2000/svg' width='340' height='210'>" +
+        "<g transform='rotate(-28 170 105)' fill='#0f4c43' fill-opacity='0.10' font-family='Arial,Helvetica,sans-serif' font-size='14'>" +
+        "<text x='6' y='58'>ANSAPRA \u00b7 ansapra.com</text>" +
+        "<text x='120' y='108'>ANSAPRA \u00b7 ansapra.com</text>" +
+        "<text x='6' y='158'>ANSAPRA \u00b7 ansapra.com</text>" +
+        "</g></svg>";
+    return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+}
+
+// 打印 / 浏览器端导出共用的水印层 CSS
+function buildWatermarkCss() {
+    return '.wm-overlay{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:9999;' +
+        'background-image:' + buildWatermarkBackground() + ';background-repeat:repeat;' +
+        '-webkit-print-color-adjust:exact;print-color-adjust:exact;opacity:.9;}';
+}
+
 // 生成一份干净的打印版 HTML：单栏、pt 字号、系统自带中文字体。
 // 页面上的 @media print 会保留双栏 grid + 阅读字号的内联 px，打印出来既重叠又乱，
 // 所以导出时不复用页面样式，而是单独拼一份文档。
@@ -3679,7 +3768,9 @@ function buildInterpretationPrintHTML() {
         '.glossary-section h3 { color: #b3261e; }' +
         'h1, h2, h3, h4, h5 { page-break-after: avoid; break-after: avoid; }' +
         'p, li { orphans: 2; widows: 2; }' +
+        buildWatermarkCss() +
         '</style></head><body>' +
+        '<div class="wm-overlay"></div>' +
         '<div class="doc-head"><h1>' + heading + '</h1><div class="meta">' + meta + '</div></div>' +
         '<div class="doc-body">' + clone.innerHTML + '</div>' +
         '</body></html>';
@@ -3736,22 +3827,25 @@ function loadHtml2PdfLib() {
     return window.__html2pdfPromise;
 }
 
-// 浏览器端兜底：把解读正文渲染成 A4 PDF 并直接下载（不弹打印窗口）
-async function clientSidePdfDownload(filename) {
+// 浏览器端兜底：把任意导出正文渲染成 A4 PDF 并直接下载（不弹打印窗口，带斜向水印）
+async function clientSidePdfDownload(filename, bodyHtml, heading) {
     const lib = await loadHtml2PdfLib();
     const isEn = (localStorage.getItem('language') || 'zh') === 'en';
-    const heading = isEn ? 'Paper Interpretation' : '论文解读结果';
+    heading = heading || (isEn ? 'Paper Interpretation' : '论文解读结果');
     const meta = (isEn ? 'Generated: ' : '生成时间：') + new Date().toLocaleString();
+    const htmlBody = (bodyHtml !== undefined && bodyHtml !== null) ? bodyHtml : getInterpretationExportHTML();
     const holder = document.createElement('div');
     holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#ffffff;color:#1a1a1a;z-index:-1;';
     holder.innerHTML =
-        '<div class="pdf-doc" style="box-sizing:border-box;width:794px;background:#ffffff;color:#1a1a1a;' +
+        '<div class="pdf-doc" style="box-sizing:border-box;width:794px;background-color:#ffffff;' +
+        'background-image:' + buildWatermarkBackground() + ';background-repeat:repeat;' +
+        'color:#1a1a1a;' +
         'font-family:\'Microsoft YaHei\',\'PingFang SC\',\'Noto Sans CJK SC\',\'Source Han Sans SC\',\'SimSun\',sans-serif;' +
         'font-size:13.5px;line-height:1.75;padding:2px 0;">' +
         '<div style="border-bottom:1px solid #d8d8d8;padding-bottom:10px;margin-bottom:14px;">' +
-        '<h1 style="font-size:22px;margin:0 0 6px;color:#0f4c43;line-height:1.4;">' + heading + '</h1>' +
+        '<h1 style="font-size:22px;margin:0 0 6px;color:#0f4c43;line-height:1.4;">' + escapeHTML(heading) + '</h1>' +
         '<div style="font-size:11px;color:#777;">' + meta + '</div></div>' +
-        '<div class="pdf-body">' + getInterpretationExportHTML() + '</div></div>';
+        '<div class="pdf-body">' + htmlBody + '</div></div>';
     const style = document.createElement('style');
     style.textContent =
         '.pdf-body h1,.pdf-body h2{font-size:17px;margin:16px 0 6px;color:#0f4c43;line-height:1.5;}' +
@@ -3787,6 +3881,44 @@ async function clientSidePdfDownload(filename) {
     }
 }
 
+// 任意正文 HTML → PDF 下载：服务器 PyMuPDF 优先（自带水印），失败回退浏览器端生成（同样带水印）
+async function exportHtmlAsPdf(bodyHtml, heading, filename, lang) {
+    let blob = null;
+    try {
+        const resp = await fetch('/api/export-pdf', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ html: bodyHtml, lang: lang, heading: heading, filename: filename })
+        });
+        if (!resp.ok) {
+            let info = {};
+            try { info = await resp.json(); } catch (e) { /* 非 JSON 错误体 */ }
+            const err = new Error(info.message || ('HTTP ' + resp.status));
+            err.code = info.code || '';
+            throw err;
+        }
+        blob = await resp.blob();
+        if (!blob || blob.size < 500) throw new Error('generated PDF is empty');
+    } catch (serverErr) {
+        console.warn('服务器导出 PDF 不可用，改用浏览器端生成:', serverErr);
+        blob = null;
+    }
+    if (blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    } else {
+        await clientSidePdfDownload(filename, bodyHtml, heading);
+    }
+}
+
 // 下载 = 直接生成 PDF 文件并触发浏览器下载（服务器引擎优先，失败则浏览器端生成，绝不弹打印窗口，也不再下载 txt）
 async function downloadResult(button) {
     if (AppState.isExportingPDF) return;
@@ -3797,46 +3929,14 @@ async function downloadResult(button) {
     const isEn = (localStorage.getItem('language') || 'zh') === 'en';
     const stamp = new Date().toISOString().slice(0, 10);
     const filename = (isEn ? 'ANSAPRA_Interpretation_' : '解读结果_') + stamp + '.pdf';
+    const heading = isEn ? 'Paper Interpretation' : '论文解读结果';
     AppState.isExportingPDF = true;
     if (btn) {
         btn.disabled = true;
         btn.textContent = isEn ? 'Generating PDF...' : '正在生成 PDF...';
     }
     try {
-        let blob = null;
-        try {
-            const resp = await fetch('/api/export-pdf', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify({ html: getInterpretationExportHTML(), lang: isEn ? 'en' : 'zh' })
-            });
-            if (!resp.ok) {
-                let info = {};
-                try { info = await resp.json(); } catch (e) { /* 非 JSON 错误体 */ }
-                const err = new Error(info.message || ('HTTP ' + resp.status));
-                err.code = info.code || '';
-                throw err;
-            }
-            blob = await resp.blob();
-            if (!blob || blob.size < 500) throw new Error('generated PDF is empty');
-        } catch (serverErr) {
-            console.warn('服务器导出 PDF 不可用，改用浏览器端生成:', serverErr);
-            blob = null;
-        }
-        if (blob) {
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            a.style.display = 'none';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
-        } else {
-            await clientSidePdfDownload(filename);
-        }
+        await exportHtmlAsPdf(getInterpretationExportHTML(), heading, filename, isEn ? 'en' : 'zh');
         showNotification(isEn ? 'PDF downloaded' : 'PDF 已开始下载', 'success');
     } catch (e) {
         console.error('导出 PDF 失败:', e);
@@ -3846,6 +3946,57 @@ async function downloadResult(button) {
         if (btn) {
             btn.disabled = false;
             btn.textContent = prevText || (isEn ? 'Download PDF' : '下载 PDF');
+        }
+    }
+}
+
+// 下载自适应阅读的全部检测题（PDF，带水印）：全部题目 + 选项 + 文末参考答案与解析
+async function exportAdaptiveQuestions(button) {
+    if (AppState.isExportingPDF) return;
+    const btn = (button && button.tagName === 'BUTTON') ? button : document.querySelector('.adaptive-export');
+    const isEn = (localStorage.getItem('language') || 'zh') === 'en';
+    const prevText = btn ? btn.textContent : '';
+    const payload = (window.AdaptiveReader && typeof window.AdaptiveReader.state === 'function')
+        ? window.AdaptiveReader.state()
+        : null;
+    const paperId = (payload && payload.paper_id) || AppState.currentAdaptivePaperId;
+    if (!paperId) {
+        showNotification(isEn ? 'No adaptive plan to export yet' : '还没有可导出的自适应阅读题目', 'error');
+        return;
+    }
+    const stamp = new Date().toISOString().slice(0, 10);
+    const filename = (isEn ? 'ANSAPRA_AdaptiveQuestions_' : '自适应阅读题目_') + stamp + '.pdf';
+    const heading = isEn ? 'Adaptive Reading \u00b7 Question Set' : '自适应阅读 \u00b7 全部检测题';
+    AppState.isExportingPDF = true;
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = isEn ? 'Generating PDF...' : '正在生成 PDF...';
+    }
+    try {
+        const resp = await fetch('/api/v2/questions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+                paper_id: paperId,
+                order: (payload && payload.order) || null,
+                lang: isEn ? 'en' : 'zh'
+            })
+        });
+        const data = await resp.json().catch(function () { return {}; });
+        if (!resp.ok || !data.success || !data.html) {
+            throw new Error(data.message || ('HTTP ' + resp.status));
+        }
+        await exportHtmlAsPdf(data.html, heading, filename, isEn ? 'en' : 'zh');
+        showNotification(isEn ? 'Question set PDF downloaded' : '全部题目 PDF 已开始下载（含水印）', 'success');
+    } catch (e) {
+        console.error('导出自适应题目失败:', e);
+        showNotification((isEn ? 'Export failed: ' : '导出失败：') + (e && e.message ? e.message : ''), 'error');
+    } finally {
+        AppState.isExportingPDF = false;
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = prevText || (isEn ? 'Download all questions' : '下载全部题目');
         }
     }
 }
@@ -4948,6 +5099,37 @@ function mountZoomableChart(container, mermaidCode, chartType, options) {
     return wrap;
 }
 
+// 给图表 SVG 加斜向平铺水印（下载的 SVG 也带 ANSAPRA 水印）
+function watermarkSvgMarkup(svgElement) {
+    const clone = svgElement.cloneNode(true);
+    let w = 800, h = 600;
+    const vb = (clone.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) { w = vb[2]; h = vb[3]; }
+    else {
+        const box = svgElement.getBBox ? svgElement.getBBox() : null;
+        if (box && box.width && box.height) { w = box.width; h = box.height; }
+    }
+    const ns = 'http://www.w3.org/2000/svg';
+    const g = document.createElementNS(ns, 'g');
+    g.setAttribute('pointer-events', 'none');
+    g.setAttribute('fill', '#0f4c43');
+    g.setAttribute('fill-opacity', '0.12');
+    g.setAttribute('font-family', 'Arial, Helvetica, sans-serif');
+    const fs = Math.max(11, Math.round(Math.min(w, h) / 26));
+    const line = 'ANSAPRA \u00b7 ansapra.com      ANSAPRA \u00b7 ansapra.com';
+    for (let i = 0; i < 4; i++) {
+        const t = document.createElementNS(ns, 'text');
+        t.setAttribute('x', String(Math.round(-w * 0.1)));
+        t.setAttribute('y', String(Math.round(h * (0.16 + 0.24 * i))));
+        t.setAttribute('font-size', String(fs));
+        t.setAttribute('transform', 'rotate(-24 ' + (w / 2) + ' ' + (h / 2) + ')');
+        t.textContent = line;
+        g.appendChild(t);
+    }
+    clone.appendChild(g);
+    return new XMLSerializer().serializeToString(clone);
+}
+
 function downloadChart(container, chartType) {
     const chartName = {
         'A': '论文结构思维导图',
@@ -4985,8 +5167,8 @@ function downloadChart(container, chartType) {
             // 尝试获取渲染后的SVG
             const svgElement = mermaidContainer.querySelector('svg');
             if (svgElement) {
-                // 下载为SVG
-                const svgData = new XMLSerializer().serializeToString(svgElement);
+                // 下载为SVG（带斜向水印）
+                const svgData = watermarkSvgMarkup(svgElement);
                 const svgBlob = new Blob([svgData], {type: 'image/svg+xml;charset=utf-8'});
                 const svgUrl = URL.createObjectURL(svgBlob);
                 
@@ -5009,6 +5191,23 @@ function downloadChart(container, chartType) {
         // 如果没有SVG，尝试使用html2canvas（如果可用）
         if (window.html2canvas) {
             html2canvas(container).then(canvas => {
+                // PNG 也叠上斜向水印
+                try {
+                    const ctx = canvas.getContext('2d');
+                    ctx.save();
+                    ctx.globalAlpha = 0.12;
+                    ctx.fillStyle = '#0f4c43';
+                    const fs = Math.max(14, Math.round(Math.min(canvas.width, canvas.height) / 22));
+                    ctx.font = fs + 'px Arial, Helvetica, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.translate(canvas.width / 2, canvas.height / 2);
+                    ctx.rotate(-Math.PI / 7);
+                    const wmLine = 'ANSAPRA \u00b7 ansapra.com      ANSAPRA \u00b7 ansapra.com';
+                    for (let dy = -canvas.height; dy <= canvas.height; dy += fs * 5) {
+                        ctx.fillText(wmLine, 0, dy);
+                    }
+                    ctx.restore();
+                } catch (wmErr) { /* 水印失败不影响下载 */ }
                 const canvasUrl = canvas.toDataURL('image/png');
                 const downloadLink = document.createElement('a');
                 downloadLink.href = canvasUrl;
@@ -5909,6 +6108,7 @@ function printModalContent() {
                         ul, ol { margin-left: 20px; }
                         li { margin-bottom: 5px; }
                         .modal-footer { border-top: 1px solid #ddd; margin-top: 20px; padding-top: 10px; }
+                        ${buildWatermarkCss()}
                         @media print {
                             body { font-size: 12pt; }
                             a { color: #007bff; text-decoration: none; }
@@ -5916,6 +6116,7 @@ function printModalContent() {
                     </style>
                 </head>
                 <body>
+                    <div class="wm-overlay"></div>
                     <h1>${document.querySelector('.modal-header h3').textContent}</h1>
                     <div>${modalContent.innerHTML}</div>
                     <div class="modal-footer">

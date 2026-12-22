@@ -2047,6 +2047,10 @@ def save_interpretation():
         pdf_file = data.get('pdf_file')
         if pdf_file and os.path.basename(pdf_file) != pdf_file:
             pdf_file = None
+        adaptive_paper_id = data.get('adaptive_paper_id')
+        adaptive_paper_id = str(adaptive_paper_id).strip()[:32] if adaptive_paper_id else None
+        if adaptive_paper_id and not adaptive_paper_id.isalnum():
+            adaptive_paper_id = None
 
         # 构建解读历史项
         interpretation_item = {
@@ -2056,6 +2060,7 @@ def save_interpretation():
             'charts_data': data.get('charts_data'),
             'pdf_name': data.get('pdf_name'),
             'pdf_file': pdf_file,
+            'adaptive_paper_id': adaptive_paper_id,
             'timestamp': datetime.now().isoformat(),
             'language': data.get('language', 'zh')
         }
@@ -2201,6 +2206,15 @@ _EXPORT_PDF_CSS = (
     'th, td { border: 1px solid #ccc; padding: 3pt 5pt; font-size: 10pt; }'
     'a { color: #0b57d0; text-decoration: underline; }'
     '.glossary-section h3 { color: #b3261e; }'
+    '.q-card { margin: 0 0 11pt; padding: 0 0 7pt; border-bottom: 1px solid #e2e2e2; }'
+    '.q-no { font-size: 8.5pt; color: #0f4c43; letter-spacing: .04em; margin-bottom: 2pt; }'
+    '.q-ask { font-weight: bold; margin: 2pt 0 4pt; }'
+    '.q-stem { margin: 4pt 0 5pt; padding: 2pt 8pt; border-left: 2pt solid #b9c2bd; color: #444; }'
+    '.q-opts { margin: 2pt 0 4pt 0; }'
+    '.q-opt { margin: 1pt 0 1pt 10pt; }'
+    '.q-intro { margin: 0 0 10pt; color: #444; }'
+    '.q-key-title { margin-top: 16pt; }'
+    '.q-ans { margin: 0 0 7pt; }'
 )
 
 
@@ -2225,10 +2239,103 @@ def _collect_export_hrefs(body_html):
     return urls
 
 
-def _build_interpretation_pdf(body_html, lang='zh', now=None):
+def _watermark_labels():
+    """Site label + reader email (when signed in) stamped on every exported PDF."""
+    sub = None
+    try:
+        email = session.get('user_email')
+        if email and not session.get('is_guest'):
+            sub = str(email)[:64]
+    except Exception:
+        sub = None
+    return 'ANSAPRA \u00b7 ansapra.com', sub
+
+
+def _stamp_pdf_watermark(doc):
+    """Diagonal, tiled ANSAPRA watermark on every page of an exported PDF."""
+    import fitz
+    label, sub = _watermark_labels()
+    mat = fitz.Matrix(30)  # counter-clockwise: reads bottom-left to top-right
+    color = (0.35, 0.42, 0.40)
+    for page in doc:
+        w, h = page.rect.width, page.rect.height
+        row = 0
+        y = -h * 0.15
+        while y < h * 1.15:
+            x = -w * 0.2 + (row % 2) * 110
+            while x < w * 1.2:
+                try:
+                    page.insert_text(
+                        fitz.Point(x, y), label, fontsize=20, fontname='helv',
+                        color=color, fill_opacity=0.10,
+                        morph=(fitz.Point(x, y), mat), overlay=True,
+                    )
+                    if sub:
+                        page.insert_text(
+                            fitz.Point(x, y + 14), sub, fontsize=10, fontname='helv',
+                            color=color, fill_opacity=0.10,
+                            morph=(fitz.Point(x, y + 14), mat), overlay=True,
+                        )
+                except Exception:
+                    pass
+                x += 230
+            y += 140
+            row += 1
+
+
+def _safe_export_filename(raw, lang='zh', default_stem=None):
+    """Keep an export download name simple: no path parts, always ends with .pdf."""
+    stem = str(raw or '').strip()
+    stem = re.sub(r'[\\/:*?"<>|\r\n\t]+', '_', stem)
+    stem = re.sub(r'\.pdf$', '', stem, flags=re.I).strip(' ._')
+    if not stem:
+        stem = default_stem or (('ANSAPRA_Interpretation_' if lang == 'en' else '\u89e3\u8bfb\u7ed3\u679c_') + time.strftime('%Y-%m-%d'))
+    return stem[:120] + '.pdf'
+
+
+def _build_question_set_html(bank, lang='zh'):
+    """HTML body for the downloadable adaptive question set (questions + answer key)."""
+    import html as html_lib
+    is_en = (lang or 'zh') == 'en'
+    esc = lambda v: html_lib.escape(str(v if v is not None else ''))
+    items = bank.get('items') or []
+    parts = ['<p class="q-intro">' + esc((('Total: %d questions' if is_en else '\u5171 %d \u9898') % len(items)))
+             + (' \u00b7 ' + esc(str(bank.get('title') or '')) if bank.get('title') else '') + '</p>']
+    for it in items:
+        opts = ''.join(
+            '<div class="q-opt">%s. %s</div>' % (chr(65 + j), esc(opt))
+            for j, opt in enumerate(it.get('options') or [])
+        )
+        tag = ('Q%d' % it.get('index', 0)) if is_en else ('\u7b2c%d\u9898' % it.get('index', 0))
+        parts.append(
+            '<div class="q-card">'
+            '<div class="q-no">' + tag + ' \u00b7 ' + esc(it.get('type_label') or '') + '</div>'
+            '<p class="q-ask">' + esc(it.get('question') or '') + '</p>'
+            + ('<blockquote class="q-stem">' + esc(it.get('stem') or '') + '</blockquote>' if it.get('stem') else '')
+            + '<div class="q-opts">' + opts + '</div>'
+            '</div>'
+        )
+    parts.append('<h2 class="q-key-title">' + ('Answer key &amp; explanations' if is_en else '\u53c2\u8003\u7b54\u6848\u4e0e\u89e3\u6790') + '</h2>')
+    for it in items:
+        opts = it.get('options') or []
+        ai = int(it.get('answer_index') or 0)
+        letter = chr(65 + ai) if 0 <= ai < 26 else '?'
+        ans_text = opts[ai] if 0 <= ai < len(opts) else ''
+        tag = ('Q%d' % it.get('index', 0)) if is_en else ('\u7b2c%d\u9898' % it.get('index', 0))
+        parts.append(
+            '<p class="q-ans"><strong>' + tag + '</strong> '
+            + ('Answer: ' if is_en else '\u7b54\u6848\uff1a')
+            + '<strong>' + esc(letter + '. ' + str(ans_text)) + '</strong><br>'
+            + esc(it.get('explain') or '') + '</p>'
+        )
+    return ''.join(parts)
+
+
+def _build_interpretation_pdf(body_html, lang='zh', now=None, heading=None, doc_title=None):
     """Typeset interpretation HTML into A4 PDF bytes with PyMuPDF Story.
 
     Raises RuntimeError('pdf_engine_unavailable') when PyMuPDF lacks Story.
+    Every page carries the diagonal ANSAPRA watermark.
     """
     try:
         import fitz
@@ -2240,13 +2347,15 @@ def _build_interpretation_pdf(body_html, lang='zh', now=None):
     import html as html_lib
     is_en = (lang or 'zh').lower() == 'en'
     stamp_dt = now or time.localtime()
-    heading = 'Paper Interpretation' if is_en else '论文解读结果'
+    heading = (heading or '').strip() or ('Paper Interpretation' if is_en else '论文解读结果')
     meta = ('Generated: ' if is_en else '生成时间：') + time.strftime('%Y-%m-%d %H:%M', stamp_dt)
-    doc_title = ('ANSAPRA_Interpretation_' if is_en else '解读结果_') + time.strftime('%Y-%m-%d', stamp_dt)
+    doc_title = doc_title or (
+        (heading if is_en else heading) + ' ' + time.strftime('%Y-%m-%d', stamp_dt)
+    )
 
     full_html = (
         '<html><body>'
-        '<div class="doc-head"><h1>' + heading + '</h1><div class="meta">' + html_lib.escape(meta) + '</div></div>'
+        '<div class="doc-head"><h1>' + html_lib.escape(heading) + '</h1><div class="meta">' + html_lib.escape(meta) + '</div></div>'
         '<div class="doc-body">' + _sanitize_export_html(body_html) + '</div>'
         '</body></html>'
     )
@@ -2300,6 +2409,9 @@ def _build_interpretation_pdf(body_html, lang='zh', now=None):
                         except Exception:
                             pass
 
+        # Diagonal tiled watermark on every exported page (site + reader email)
+        _stamp_pdf_watermark(doc)
+
         try:
             doc.subset_fonts()
         except Exception as subset_err:
@@ -2330,8 +2442,10 @@ def export_interpretation_pdf():
     if len(body_html) > 800000:
         return jsonify({'success': False, 'message': '解读内容过长，无法导出'}), 413
     lang = 'en' if str(data.get('lang', 'zh')).lower() == 'en' else 'zh'
+    heading = str(data.get('heading') or '').strip()[:120] or None
+    download_name = _safe_export_filename(data.get('filename'), lang=lang)
     try:
-        pdf_bytes = _build_interpretation_pdf(body_html, lang=lang)
+        pdf_bytes = _build_interpretation_pdf(body_html, lang=lang, heading=heading, doc_title=download_name[:-4])
     except RuntimeError as e:
         if str(e) == 'pdf_engine_unavailable':
             return jsonify({'success': False, 'code': 'pdf_engine_unavailable', 'message': '服务器未安装 PDF 生成组件'}), 501
@@ -2345,10 +2459,44 @@ def export_interpretation_pdf():
         io.BytesIO(pdf_bytes),
         mimetype='application/pdf',
         as_attachment=True,
-        download_name='ANSAPRA_Interpretation_%s.pdf' % time.strftime('%Y-%m-%d'),
+        download_name=download_name,
     )
     resp.headers['Cache-Control'] = 'no-store'
     return resp
+
+
+@app.route('/api/v2/questions', methods=['POST'])
+def adaptive_question_set():
+    """Full adaptive check-item set for one paper (HTML body + answer key).
+
+    The client posts the returned HTML to /api/export-pdf, so the downloaded
+    question-set PDF goes through the same (watermarked) typesetter.
+    """
+    if 'user_email' not in session:
+        return jsonify({'success': False, 'message': '未登录'}), 401
+    data = request.get_json(silent=True) or {}
+    paper_id = str(data.get('paper_id') or '').strip()
+    if not paper_id:
+        return jsonify({'success': False, 'message': '缺少 paper_id'}), 400
+    lang = 'en' if str(data.get('lang') or data.get('language') or 'zh').lower().startswith('en') else 'zh'
+    order = data.get('order') if isinstance(data.get('order'), list) else None
+    try:
+        from adaptive import get_engine
+        bank = get_engine().quiz_bank(paper_id, order=order, language=lang)
+    except ValueError as exc:
+        return jsonify({'success': False, 'message': str(exc)}), 404
+    except Exception as exc:
+        logger.error('adaptive quiz bank failed: %s', traceback.format_exc())
+        return jsonify({'success': False, 'message': '生成题目失败: %s' % exc}), 500
+    items = bank.get('items') or []
+    return jsonify({
+        'success': True,
+        'paper_id': paper_id,
+        'title': bank.get('title') or '',
+        'lang': lang,
+        'count': len(items),
+        'html': _build_question_set_html(bank, lang),
+    })
 
 
 if __name__ == '__main__':

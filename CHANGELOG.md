@@ -3,6 +3,18 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.20] — 2026-12-22
+
+### Added
+- **"Download all questions" for Adaptive Reading.** A new button in the adaptive panel header (`.adaptive-export`) calls `exportAdaptiveQuestions()`, which POSTs to the new `POST /api/v2/questions` endpoint (`adaptive/engine.py: quiz_bank()`). The endpoint returns every unit's check question as an HTML fragment — question cards with source stem and options, plus a "参考答案与解析 / Answer key" section with the correct letter and explanation. The frontend feeds that HTML to `POST /api/export-pdf` (now accepting optional `heading` and `filename`, sanitised by `_safe_export_filename`) and downloads the result as `自适应阅读题目_<date>.pdf` / `ANSAPRA_AdaptiveQuestions_<date>.pdf`; when the server PDF engine is unavailable it falls back to the bundled html2pdf renderer.
+- **Watermark on every export.** Server-side PDFs (interpretation, question set) are stamped page by page by `_stamp_pdf_watermark()` with a diagonal tiled "ANSAPRA · ansapra.com" label at 10% opacity, plus the signed-in user's email on a second line. Client-side exports carry the same tiled mark: the html2pdf fallback uses a tiled SVG background (`buildWatermarkBackground`), the print window and the interpretation print view embed a fixed `.wm-overlay`, and chart downloads (`downloadChart`) add rotated watermark text to exported SVG and PNG files.
+- **Adaptive Reading survives a page refresh.** `savePageState()` now also stores `adaptivePaperId` and the last adaptive payload in `pageState` (localStorage, with quota fallback and server-side persistence via the new `adaptive_paper_id` field in `/api/save-interpretation`). On restore, `restoreAdaptivePanel()` re-renders the cached plan immediately and then fetches `GET /api/v2/paper/<paper_id>` to redraw the latest re-planned state. Per-unit answers are kept in `localStorage['ansapraAdaptiveAnswers_<paper_id>']` and shown as "已作答 / Answered" chips after reload. History entries reopened from the sidebar also re-plan their adaptive panel.
+
+### Changed
+- `adaptive.js` header layout and `.adaptive-export` / `.adaptive-chip-done` styles added to `premium.css`.
+- `app.py`: `/api/export-pdf` accepts optional `heading` and `filename`; `/api/v2/questions` added; `_EXPORT_PDF_CSS` covers question cards and the answer key.
+- Cache-busting versions: `premium.css?v=148`, `main.js?v=151`, `adaptive.js?v=136` in `templates/index.html`.
+
 ## [2.2.19] — 2026-12-22
 
 ### Added

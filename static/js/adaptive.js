@@ -37,6 +37,9 @@
             navFlow: '\u6b63\u5e38',
             navStretch: '\u6709\u70b9\u96be',
             navSupport: '\u9700\u8981\u652f\u67b6',
+            exportQs: '\u4e0b\u8f7d\u5168\u90e8\u9898\u76ee',
+            exportHint: '\u4e0b\u8f7d\u542b\u5168\u90e8\u68c0\u6d4b\u9898\u4e0e\u7b54\u6848\u7684 PDF\uff08\u5e26\u6c34\u5370\uff09',
+            answered: '\u5df2\u4f5c\u7b54',
             modes: { SKIM: '\u901f\u8bfb', BUILD: '\u642d\u5efa', DEEP: '\u6df1\u8bfb', CHECK: '\u68c0\u6d4b' },
             error: '\u81ea\u9002\u5e94\u9762\u677f\u6682\u65f6\u4e0d\u53ef\u7528'
         },
@@ -62,6 +65,9 @@
             navFlow: 'in flow',
             navStretch: 'a stretch',
             navSupport: 'needs support',
+            exportQs: 'Download all questions',
+            exportHint: 'Download a PDF with every check question and the answer key (watermarked)',
+            answered: 'Answered',
             modes: { SKIM: 'Skim', BUILD: 'Build', DEEP: 'Deep', CHECK: 'Check' },
             error: 'Adaptive panel is unavailable right now'
         }
@@ -145,6 +151,17 @@
             meta.appendChild(node('span', 'adaptive-chip',
                 payload.stats.units + ' ' + d.units));
         }
+        if (payload.paper_id) {
+            var exportBtn = node('button', 'adaptive-export', d.exportQs);
+            exportBtn.type = 'button';
+            exportBtn.title = d.exportHint;
+            exportBtn.addEventListener('click', function () {
+                if (typeof window.exportAdaptiveQuestions === 'function') {
+                    window.exportAdaptiveQuestions(exportBtn);
+                }
+            });
+            meta.appendChild(exportBtn);
+        }
 
         head.appendChild(titles);
         head.appendChild(meta);
@@ -183,6 +200,35 @@
         return wrap;
     }
 
+    // ------------------------------------------------- saved quiz answers
+    // Keep each paper's answers in localStorage so refreshed / re-planned
+    // panels still show what was already answered instead of resetting.
+    function answersKey(paperId) {
+        return 'ansapraAdaptiveAnswers_' + paperId;
+    }
+
+    function loadAnswers(paperId) {
+        try {
+            var raw = localStorage.getItem(answersKey(paperId));
+            var obj = raw ? JSON.parse(raw) : {};
+            return obj && typeof obj === 'object' ? obj : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function loadAnswer(paperId, unitId) {
+        return loadAnswers(paperId)[unitId] || null;
+    }
+
+    function saveAnswer(paperId, unitId, entry) {
+        try {
+            var all = loadAnswers(paperId);
+            all[unitId] = entry;
+            localStorage.setItem(answersKey(paperId), JSON.stringify(all));
+        } catch (e) { /* quota or private mode: answering still works */ }
+    }
+
     // --------------------------------------------------------------- card
     function buildCard(unit, payload) {
         var d = dict();
@@ -195,6 +241,9 @@
         left.appendChild(node('span', 'adaptive-type adaptive-type-' + unit.type.toLowerCase(), unit.type_label));
         left.appendChild(node('span', 'adaptive-mode', d.modes[unit.mode] || unit.mode));
         left.appendChild(node('span', navClass(unit.nav), navText(unit.nav, d)));
+        if (loadAnswer(payload.paper_id, unit.unit_id)) {
+            left.appendChild(node('span', 'adaptive-chip adaptive-chip-done', d.answered));
+        }
         head.appendChild(left);
 
         var right = node('div', 'adaptive-card-right');
@@ -369,10 +418,17 @@
             box.appendChild(node('p', 'adaptive-question', item.question));
             if (item.stem) box.appendChild(node('blockquote', 'adaptive-stem', item.stem));
 
+            var saved = loadAnswer(payload.paper_id, unit.unit_id);
+            var savedCorrect = saved && saved.answer_index !== undefined ? Number(saved.answer_index) : -1;
             var opts = node('div', 'adaptive-options');
             item.options.forEach(function (option, index) {
                 var btn = node('button', 'adaptive-option', option);
                 btn.type = 'button';
+                if (saved) {
+                    btn.disabled = true;
+                    if (index === savedCorrect) btn.classList.add('is-right');
+                    if (index === Number(saved.choice_index) && !saved.correct) btn.classList.add('is-wrong');
+                }
                 btn.addEventListener('click', function () {
                     opts.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
                     post('/answer', {
@@ -388,6 +444,12 @@
                         opts.querySelectorAll('button').forEach(function (b, i) {
                             if (i === res.answer_index) b.classList.add('is-right');
                         });
+                        saveAnswer(payload.paper_id, unit.unit_id, {
+                            choice_index: index,
+                            correct: !!res.correct,
+                            answer_index: res.answer_index,
+                            explain: res.explain || ''
+                        });
                         box.appendChild(node('p', 'adaptive-verdict',
                             (res.correct ? d.correct : d.wrong) + ' \u00b7 ' + (res.explain || '')));
                         showUpdate(card, res);
@@ -396,6 +458,10 @@
                 opts.appendChild(btn);
             });
             box.appendChild(opts);
+            if (saved) {
+                box.appendChild(node('p', 'adaptive-verdict',
+                    (saved.correct ? d.correct : d.wrong) + ' \u00b7 ' + (saved.explain || '')));
+            }
             body.appendChild(box);
         }).catch(function (err) {
             body.textContent = '';
