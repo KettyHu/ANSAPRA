@@ -6678,6 +6678,9 @@ function showFullScreenInterpretation(originalContent, interpretation, chartsDat
     rightPanel.appendChild(chartsPanel);
     modal.appendChild(leftPanel);
     modal.appendChild(rightPanel);
+
+    // 2.2.19 可拖拽分栏：竖向（原文 ↔ 解读/图表）+ 横向（AI解读 ↔ 相关图表）
+    setupInterpretationSplitters(modal, leftPanel, rightPanel, interpretationPanel, chartsPanel);
     
     // 添加关闭按钮
     const closeButton = document.createElement('button');
@@ -6725,6 +6728,197 @@ function showFullScreenInterpretation(originalContent, interpretation, chartsDat
             container.innerHTML = '<p>没有可用的图表数据</p>';
         }
     }
+}
+
+// ===== 2.2.19 全屏解读：可拖拽分栏（拖到最边收起；双击恢复 50/50） =====
+function setupInterpretationSplitters(modal, leftPanel, rightPanel, interpretationPanel, chartsPanel) {
+    const STORE_X = 'ansapraFullscreenSplitX';
+    const STORE_Y = 'ansapraFullscreenSplitY';
+    const MIN_PCT = 15;        // 未收起时的最小保留比例
+    const COLLAPSE_PX = 64;    // 距边缘不足该像素数即判定为收起
+    const COLLAPSE_TAB = 22;   // 收起后分隔条变成的把手宽度（与 premium.css 一致）
+
+    // 改为 flex 比例布局（原来是写死的 50%/50%）
+    leftPanel.style.flex = '0 0 var(--split-x)';
+    leftPanel.style.width = 'auto';
+    leftPanel.style.minWidth = '0';
+    leftPanel.style.borderRight = 'none';
+    rightPanel.style.flex = '1 1 0';
+    rightPanel.style.width = 'auto';
+    rightPanel.style.minWidth = '0';
+    interpretationPanel.style.flex = '0 0 var(--split-y)';
+    interpretationPanel.style.height = 'auto';
+    interpretationPanel.style.minHeight = '0';
+    interpretationPanel.style.borderBottom = 'none';
+    chartsPanel.style.flex = '1 1 0';
+    chartsPanel.style.height = 'auto';
+    chartsPanel.style.minHeight = '0';
+
+    const isEn = (localStorage.getItem('language') || 'zh') === 'en';
+    const splitTitle = isEn
+        ? 'Drag to resize · drag to the edge to collapse · double-click to reset'
+        : '拖动调整 · 拖到最边收起 · 双击恢复 50/50';
+
+    // 竖向分隔条：左（原文）↔ 右（AI 解读 / 相关图表）
+    const vSplit = document.createElement('div');
+    vSplit.id = 'interp-splitter-v';
+    vSplit.className = 'interp-splitter interp-splitter-v';
+    vSplit.setAttribute('role', 'separator');
+    vSplit.setAttribute('aria-orientation', 'vertical');
+    vSplit.setAttribute('tabindex', '0');
+    vSplit.title = splitTitle;
+    modal.insertBefore(vSplit, rightPanel);
+
+    // 横向分隔条：上（AI 解读）↔ 下（相关图表）
+    const hSplit = document.createElement('div');
+    hSplit.id = 'interp-splitter-h';
+    hSplit.className = 'interp-splitter interp-splitter-h';
+    hSplit.setAttribute('role', 'separator');
+    hSplit.setAttribute('aria-orientation', 'horizontal');
+    hSplit.setAttribute('tabindex', '0');
+    hSplit.title = splitTitle;
+    rightPanel.insertBefore(hSplit, chartsPanel);
+
+    // x: 0 = 左栏（原文）收起，100 = 右栏（解读/图表）收起
+    // y: 0 = 上栏（AI 解读）收起，100 = 下栏（相关图表）收起
+    let xPct = 50;
+    let yPct = 50;
+    try {
+        const sx = parseFloat(localStorage.getItem(STORE_X));
+        const sy = parseFloat(localStorage.getItem(STORE_Y));
+        if (isFinite(sx) && sx >= 0 && sx <= 100) xPct = sx;
+        if (isFinite(sy) && sy >= 0 && sy <= 100) yPct = sy;
+    } catch (e) {}
+
+    function applyX(pct) {
+        xPct = Math.max(0, Math.min(100, pct));
+        const leftCollapsed = xPct <= 0.01;
+        const rightCollapsed = xPct >= 99.99;
+        modal.classList.toggle('split-left-collapsed', leftCollapsed);
+        modal.classList.toggle('split-right-collapsed', rightCollapsed);
+        if (rightCollapsed) {
+            modal.style.setProperty('--split-x', `calc(100% - ${COLLAPSE_TAB}px)`);
+        } else {
+            modal.style.setProperty('--split-x', xPct + '%');
+        }
+        leftPanel.style.display = leftCollapsed ? 'none' : '';
+        // rightPanel 的内联 display 原来就是 flex，不能写 ''（会退回 block 破坏纵向分栏）
+        rightPanel.style.display = rightCollapsed ? 'none' : 'flex';
+        vSplit.setAttribute('aria-valuenow', String(Math.round(xPct)));
+    }
+
+    function applyY(pct) {
+        yPct = Math.max(0, Math.min(100, pct));
+        const topCollapsed = yPct <= 0.01;
+        const bottomCollapsed = yPct >= 99.99;
+        modal.classList.toggle('split-top-collapsed', topCollapsed);
+        modal.classList.toggle('split-bottom-collapsed', bottomCollapsed);
+        if (bottomCollapsed) {
+            modal.style.setProperty('--split-y', `calc(100% - ${COLLAPSE_TAB}px)`);
+        } else {
+            modal.style.setProperty('--split-y', yPct + '%');
+        }
+        interpretationPanel.style.display = topCollapsed ? 'none' : '';
+        chartsPanel.style.display = bottomCollapsed ? 'none' : '';
+        hSplit.setAttribute('aria-valuenow', String(Math.round(yPct)));
+    }
+
+    function persist() {
+        try {
+            localStorage.setItem(STORE_X, String(Math.round(xPct)));
+            localStorage.setItem(STORE_Y, String(Math.round(yPct)));
+        } catch (e) {}
+    }
+
+    function attachDrag(splitEl, axis) {
+        const isX = axis === 'x';
+        const container = isX ? modal : rightPanel;
+        const getPct = () => (isX ? xPct : yPct);
+        const setPct = isX ? applyX : applyY;
+        let dragging = false;
+        let moved = false;
+        let startPos = 0;
+        let startPct = 50;
+        let containerPx = 1;
+
+        splitEl.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0) return;
+            dragging = true;
+            moved = false;
+            startPos = isX ? e.clientX : e.clientY;
+            startPct = getPct();
+            const rect = container.getBoundingClientRect();
+            containerPx = (isX ? rect.width : rect.height) || 1;
+            modal.classList.add('is-resizing');
+            splitEl.classList.add('is-active');
+            try { splitEl.setPointerCapture(e.pointerId); } catch (err) {}
+            e.preventDefault();
+        });
+
+        splitEl.addEventListener('pointermove', (e) => {
+            if (!dragging) return;
+            const pos = isX ? e.clientX : e.clientY;
+            const deltaPx = pos - startPos;
+            if (Math.abs(deltaPx) > 3) moved = true;
+            let pct = startPct + (deltaPx / containerPx) * 100;
+            const px = (pct / 100) * containerPx;
+            if (px < COLLAPSE_PX) {
+                pct = 0;                       // 拖到左/上边缘 → 收起该侧
+            } else if (containerPx - px < COLLAPSE_PX) {
+                pct = 100;                     // 拖到右/下边缘 → 收起另一侧
+            } else {
+                pct = Math.max(MIN_PCT, Math.min(100 - MIN_PCT, pct));
+            }
+            setPct(pct);
+        });
+
+        function endDrag(e) {
+            if (!dragging) return;
+            dragging = false;
+            modal.classList.remove('is-resizing');
+            splitEl.classList.remove('is-active');
+            try { splitEl.releasePointerCapture(e.pointerId); } catch (err) {}
+            // 只是点了一下已收起的把手 → 直接恢复 50/50
+            if (!moved) {
+                const cur = getPct();
+                if (cur <= 0.01 || cur >= 99.99) setPct(50);
+            }
+            persist();
+        }
+        splitEl.addEventListener('pointerup', endDrag);
+        splitEl.addEventListener('pointercancel', endDrag);
+
+        // 双击恢复 50/50
+        splitEl.addEventListener('dblclick', () => {
+            setPct(50);
+            persist();
+        });
+
+        // 键盘：方向键微调 2%，Home/End 拖满收起，回车/空格恢复 50/50
+        splitEl.addEventListener('keydown', (e) => {
+            const decKey = isX ? 'ArrowLeft' : 'ArrowUp';
+            const incKey = isX ? 'ArrowRight' : 'ArrowDown';
+            let pct = getPct();
+            if (e.key === decKey) pct = Math.max(0, pct - 2);
+            else if (e.key === incKey) pct = Math.min(100, pct + 2);
+            else if (e.key === 'Home') pct = 0;
+            else if (e.key === 'End') pct = 100;
+            else if (e.key === 'Enter' || e.key === ' ') pct = 50;
+            else return;
+            // 接近边缘时吸附为收起，避免停在不可用的窄条
+            if (pct > 0 && pct < MIN_PCT) pct = 0;
+            if (pct < 100 && pct > 100 - MIN_PCT) pct = 100;
+            e.preventDefault();
+            setPct(pct);
+            persist();
+        });
+    }
+
+    attachDrag(vSplit, 'x');
+    attachDrag(hSplit, 'y');
+
+    applyX(xPct);
+    applyY(yPct);
 }
 
 // 为全屏界面显示已生成的图表

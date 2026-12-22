@@ -3150,3 +3150,90 @@ body #explore-projects .explore-footnote {
     body #explore-projects .explore-grid { grid-template-columns: 1fr; }
     body #intro-page #explore-projects { padding: 22px 18px 16px; }
 }
+
+/* ===== 2.2.19 全屏解读：可拖拽分栏 + 拉满收起 ===== */
+.fullscreen-modal {
+    --split-x: 50%;
+    --split-y: 50%;
+}
+.fullscreen-modal.is-resizing,
+.fullscreen-modal.is-resizing * {
+    user-select: none !important;
+}
+.fullscreen-modal.is-resizing iframe {
+    pointer-events: none;
+}
+.interp-splitter {
+    flex: 0 0 auto;
+    position: relative;
+    z-index: 30;
+    background: #eef1f4;
+    touch-action: none;
+    user-select: none;
+    transition: background .15s ease;
+}
+.interp-splitter-v {
+    width: 10px;
+    cursor: col-resize;
+    border-left: 1px solid #dfe5ea;
+    border-right: 1px solid #dfe5ea;
+}
+.interp-splitter-h {
+    height: 10px;
+    cursor: row-resize;
+    border-top: 1px solid #dfe5ea;
+    border-bottom: 1px solid #dfe5ea;
+}
+.interp-splitter:hover,
+.interp-splitter:focus-visible,
+.interp-splitter.is-active {
+    background: #cfe3ee;
+    outline: none;
+}
+/* 中间的点状抓手 */
+.interp-splitter::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background-image: radial-gradient(circle, #8a99a6 1.4px, transparent 1.8px);
+    background-size: 6px 6px;
+    opacity: .85;
+}
+.interp-splitter-v::before { width: 6px; height: 36px; }
+.interp-splitter-h::before { width: 36px; height: 6px; }
+/* 收起态：分隔条变成带箭头的把手，点一下或往回拖即可恢复 */
+.interp-splitter::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid #3d637c;
+    border-bottom: 2px solid #3d637c;
+    transform: translate(-50%, -50%) rotate(-45deg);
+    opacity: 0;
+    pointer-events: none;
+}
+.fullscreen-modal.split-left-collapsed .interp-splitter-v,
+.fullscreen-modal.split-right-collapsed .interp-splitter-v {
+    width: 22px;
+    background: #d7e7f1;
+}
+.fullscreen-modal.split-top-collapsed .interp-splitter-h,
+.fullscreen-modal.split-bottom-collapsed .interp-splitter-h {
+    height: 22px;
+    background: #d7e7f1;
+}
+.fullscreen-modal.split-left-collapsed .interp-splitter-v::before,
+.fullscreen-modal.split-right-collapsed .interp-splitter-v::before,
+.fullscreen-modal.split-top-collapsed .interp-splitter-h::before,
+.fullscreen-modal.split-bottom-collapsed .interp-splitter-h::before {
+    opacity: 0;
+}
+.fullscreen-modal.split-left-collapsed .interp-splitter-v::after { opacity: 1; transform: translate(-50%, -50%) rotate(-45deg); }
+.fullscreen-modal.split-right-collapsed .interp-splitter-v::after { opacity: 1; transform: translate(-50%, -50%) rotate(135deg); }
+.fullscreen-modal.split-top-collapsed .interp-splitter-h::after { opacity: 1; transform: translate(-50%, -50%) rotate(45deg); }
+.fullscreen-modal.split-bottom-collapsed .interp-splitter-h::after { opacity: 1; transform: translate(-50%, -50%) rotate(-135deg); }

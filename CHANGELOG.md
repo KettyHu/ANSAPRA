@@ -3,6 +3,15 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.19] — 2026-12-22
+
+### Added
+- **Draggable split panes in the full-screen interpretation view.** Both dividers of `showFullScreenInterpretation()` are now real splitters: `#interp-splitter-v` between the original-paper pane and the interpretation/charts column, and `#interp-splitter-h` between "AI解读" and "相关图表", built by the new `setupInterpretationSplitters()` helper in `main.js` and styled as `.interp-splitter` in `premium.css`. Drag with mouse, pen or touch to resize; dragging all the way to the container edge snaps that pane closed (left, right, top or bottom depending on the side), leaving a 22px arrow tab that reopens it by clicking or dragging back. Double-click a divider (or focus it and press Enter/Space) to reset to 50/50; arrow keys nudge by 2%, Home/End collapse. The chosen split is persisted per browser in `localStorage` (`ansapraFullscreenSplitX` / `ansapraFullscreenSplitY`).
+- The fixed 2px `border-right` / `border-bottom` lines on the panes are replaced by 10px splitter strips with a dotted grip; panes switched from hard-coded `width/height: 50%` to flex sizing driven by `--split-x` / `--split-y` custom properties on `.fullscreen-modal`.
+
+### Changed
+- Cache-busting versions: `premium.css?v=147`, `main.js?v=150` in `templates/index.html`.
+
 ## [2.2.18] — 2026-12-22
 
 ### Added
