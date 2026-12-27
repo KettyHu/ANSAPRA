@@ -6,6 +6,42 @@ cycle. Everything below is implemented in `adaptive/` unless stated otherwise.
 
 ---
 
+## 2026-12-26 — patch 2.2.23: per-paper Elo keys, choice-index bounds
+
+### 1. Changes
+
+1. **Per-reader Elo is now keyed by paper.** Unit ids are `u01`…`uNN` inside each
+   paper, but `state["elo"]` / `state["elo_obs"]` were keyed by the bare unit id,
+   so answering `u01` of paper A silently moved the reader's difficulty estimate
+   for `u01` of every other paper they opened (`_plan` then reported
+   `b_source: "elo"` for a unit never attempted). New
+   `AdaptiveEngine._elo_key(paper_id, unit_id)` returns `"<paper_id>:<unit_id>"`;
+   `_plan()` and `feedback()` use it for reads and writes. Legacy bare-key
+   entries are ignored rather than migrated (their paper of origin is unknown).
+2. **`answer()` rejects invalid choice indices.** `int(choice_index)` was
+   compared to the key directly, so `-1`, `99` or a non-numeric value counted as
+   a wrong answer and updated Elo / θ / BKT. It now raises `ValueError` (400 at
+   the HTTP layer) before any state changes.
+3. `VERSION` 2.0.0 → 2.0.1; `tools/selfcheck_adaptive.py` gains
+   `check_elo_isolation()` (two papers sharing unit-id scheme → second paper
+   stays `cold_start`; `-1` and `99` rejected).
+
+### 2. Verified
+
+- `tools/selfcheck_adaptive.py`: all checks pass including the new elo-isolation
+  case.
+- `tools/e2e_adaptive_http.py` against local Flask on port 5055
+  (`SESSION_COOKIE_SECURE=0`): prepare 10 units → unit detail → replan → quiz →
+  answer → feedback → profile, all 200; `/`, `/v2-demo` 200;
+  `/api/v2/health` version `2.0.1`; error log has no traceback.
+
+### 3. Files
+
+- `adaptive/engine.py` (only runtime file changed; server-side, no `?v=` bump).
+- `tools/selfcheck_adaptive.py`, `CHANGELOG.md`, `docs/CHANGELOG-adaptive.md`.
+
+---
+
 ## 2026-12-21 — patch 2.2.11: result layout, PDF export, chat markdown, fonts, intro theory
 
 ### 1. Changes
