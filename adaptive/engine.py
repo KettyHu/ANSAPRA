@@ -26,7 +26,7 @@ from . import text_utils as tu
 from . import units as unit_mod
 from .store import Store, user_key
 
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 
 BANNER = {
     "prior_questionnaire": {
@@ -345,7 +345,11 @@ class AdaptiveEngine:
         now = time.time()
         for concept in unit["concepts"][:3]:
             entry = mastery.get(concept) or {"p": 0.35, "n": 0, "t": now}
-            entry["p"] = model.bkt_update(entry.get("p", 0.35), bool(observed))
+            # BKT with forgetting: walk the stored posterior down to "now"
+            # before conditioning on the new observation, so a concept last
+            # practised weeks ago is not treated as if it were just drilled.
+            prior_p = model.mastery_now(entry, now_ts=now)
+            entry["p"] = model.bkt_update(prior_p, bool(observed))
             entry["n"] = int(entry.get("n", 0)) + 1
             entry["t"] = now
             mastery[concept] = entry
@@ -567,8 +571,12 @@ class AdaptiveEngine:
     def profile(self, raw_key):
         key, state = self._state(raw_key)
         mastery = state.get("mastery", {})
-        top = sorted(mastery.items(), key=lambda kv: -float(kv[1].get("p", 0)))[:8]
-        weak = sorted(mastery.items(), key=lambda kv: float(kv[1].get("p", 0)))[:8]
+        # Rank concepts by their forgetting-adjusted mastery so a skill left
+        # untouched for weeks no longer shows up as "strong".
+        now = time.time()
+        effective = {c: model.mastery_now(entry, now_ts=now) for c, entry in mastery.items()}
+        top = sorted(effective.items(), key=lambda kv: -kv[1])[:8]
+        weak = sorted(effective.items(), key=lambda kv: kv[1])[:8]
         attempts = int(state.get("quiz_attempts", 0))
         correct = int(state.get("quiz_correct", 0))
         return {
@@ -581,8 +589,8 @@ class AdaptiveEngine:
             "policy": "L1-LinUCB" if int(state.get("bandit", {}).get("n_total", 0)) >= policy.MIN_EVENTS_FOR_BANDIT else "L0-rule",
             "quiz": {"attempts": attempts, "correct": correct,
                      "accuracy": round(correct / attempts, 3) if attempts else None},
-            "concepts_strong": [{"concept": k, "p": v.get("p")} for k, v in top],
-            "concepts_weak": [{"concept": k, "p": v.get("p")} for k, v in weak],
+            "concepts_strong": [{"concept": k, "p": v} for k, v in top],
+            "concepts_weak": [{"concept": k, "p": v} for k, v in weak],
             "recent_events": self.store.recent_events(key, 12),
             "progress": state.get("progress", {}),
         }
