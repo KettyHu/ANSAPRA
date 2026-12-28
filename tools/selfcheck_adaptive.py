@@ -7,6 +7,7 @@ Exits non-zero on the first failed assertion so it can gate a release.
 import os
 import sys
 import tempfile
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -153,6 +154,92 @@ def check_reapply_prior():
     print("[ok] reapply prior: theta re-weighted, events/elo/mastery preserved")
 
 
+SAMPLE2 = (
+    "Enzyme kinetics in cold-adapted fish\n\n"
+    "Cold-water fish keep metabolic flux at low temperature through adapted enzymes. "
+    "We measured catalytic rates of lactate dehydrogenase at 4 C and 25 C. "
+    "Turnover increased by 42% at 4 C compared with the warm-adapted control (n = 8, p < 0.05). "
+    "These data suggest that flexible active sites lower the activation barrier."
+)
+
+
+def check_elo_isolation():
+    tmp = tempfile.mkdtemp(prefix="ansapra-elo-iso-")
+    eng = engine_mod.AdaptiveEngine(root=tmp)
+    a = eng.prepare("iso@example.com", SAMPLE, title="Paper A")
+    b = eng.prepare("iso@example.com", SAMPLE2, title="Paper B")
+    assert a["paper_id"] != b["paper_id"], "two different texts must hash to different papers"
+    uid = a["units"][0]["unit_id"]
+    assert any(u["unit_id"] == uid for u in b["units"]), "expected shared unit id scheme across papers"
+    for _ in range(3):
+        eng.answer("iso@example.com", a["paper_id"], uid, 0)
+    key, state = eng._state("iso@example.com")
+    assert ("%s:%s" % (a["paper_id"], uid)) in state["elo"], state["elo"]
+    assert uid not in state["elo"], "Elo must not be stored under a bare unit id"
+    b_plan = eng.replan("iso@example.com", b["paper_id"])
+    other = [u for u in b_plan["units"] if u["unit_id"] == uid][0]
+    assert other["b_source"] == "cold_start", "paper A's Elo leaked into paper B: %s" % other["b_source"]
+    # out-of-range choice index must be rejected, not silently graded wrong
+    for bad in (-1, 99):
+        try:
+            eng.answer("iso@example.com", b["paper_id"], uid, bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("choice_index %r was not rejected" % (bad,))
+    print("[ok] elo isolation: per-paper key, no leak across papers, choice bounds checked")
+
+
+def check_mastery_decay():
+    now = time.time()
+    fresh = {"p": 0.9, "n": 3, "t": now}
+    stale = {"p": 0.9, "n": 3, "t": now - 21 * 86400}
+    assert abs(model.mastery_now(fresh, now_ts=now) - 0.9) < 1e-6, model.mastery_now(fresh, now_ts=now)
+    halved = model.mastery_now(stale, now_ts=now)
+    assert abs(halved - 0.45) < 0.002, "one half-life must halve mastery, got %s" % halved
+    assert model.mastery_now({"p": 0.8}, now_ts=now) == 0.8, "entry without t keeps its p"
+    assert model.mastery_now(None, now_ts=now) == 0.0
+
+    # A concept last practised four half-lives ago must not trigger the
+    # "already mastered -> give me a CHECK" rule, while a fresh one does.
+    long_ago = now - 4 * model.MASTERY_HALF_LIFE_DAYS * 86400
+    d_fresh = policy.rule_choice(0.0, 0.0, "CLAIM", {"c": {"p": 0.95, "n": 4, "t": now}}, concept="c")
+    d_stale = policy.rule_choice(0.0, 0.0, "CLAIM", {"c": {"p": 0.95, "n": 4, "t": long_ago}}, concept="c")
+    assert d_fresh[0] == "CHECK" and "mastery_high_check" in d_fresh[2], d_fresh
+    assert d_stale[0] != "CHECK" and "mastery_high_check" not in d_stale[2], d_stale
+
+    # feedback conditions BKT on the decayed prior; profile reports effective p
+    tmp = tempfile.mkdtemp(prefix="ansapra-decay-")
+    eng = engine_mod.AdaptiveEngine(root=tmp)
+    plan = eng.prepare("decay@example.com", SAMPLE, title="decay")
+    target = None
+    for u in plan["units"]:
+        if u["concepts"]:
+            target = u
+            break
+    assert target is not None, "sample paper needs at least one tagged concept"
+    concept = target["concepts"][0]
+    key, state = eng._state("decay@example.com")
+    stale_ts = now - 42 * 86400  # two half-lives -> a quarter of the mastery left
+    state["mastery"] = {concept: {"p": 0.9, "n": 5, "t": stale_ts}}
+    eng.store.save_user(key, state)
+
+    prof = eng.profile("decay@example.com")
+    reported = [c["p"] for c in prof["concepts_strong"] if c["concept"] == concept]
+    assert reported and abs(reported[0] - 0.225) < 0.005, "profile must report decayed mastery: %s" % reported
+
+    res = eng.feedback("decay@example.com", plan["paper_id"], target["unit_id"],
+                       mode="BUILD", quiz_correct=0, dwell_ms=1000, expanded=True)
+    stored = eng.store.load_user(key)["mastery"][concept]["p"]
+    expected = model.bkt_update(model.mastery_now({"p": 0.9, "t": stale_ts}, now_ts=time.time()), False)
+    naive = model.bkt_update(0.9, False)
+    assert abs(stored - expected) < 0.01, "BKT must start from decayed prior: got %s want %s" % (stored, expected)
+    assert stored < naive - 0.05, "decayed prior must pull mastery well below the naive update (%s vs %s)" % (stored, naive)
+    assert abs(res["mastery"][concept] - stored) < 1e-9
+    print("[ok] mastery decay: 21-day half-life halving, stale mastery leaves CHECK, "
+          "BKT conditions on decayed prior (%.3f vs naive %.3f), profile reports effective p" % (stored, naive))
+
+
 if __name__ == "__main__":
     check_units()
     check_model()
@@ -160,4 +247,6 @@ if __name__ == "__main__":
     check_bandit_switch()
     check_engine()
     check_reapply_prior()
+    check_elo_isolation()
+    check_mastery_decay()
     print("\nall adaptive self-checks passed")
