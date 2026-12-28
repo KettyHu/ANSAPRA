@@ -6,6 +6,122 @@ cycle. Everything below is implemented in `adaptive/` unless stated otherwise.
 
 ---
 
+## 2026-12-28 — patch 2.2.24: forgetting curve wired into BKT mastery
+
+### 1. Concept and algorithm
+
+**BKT with forgetting.** `adaptive/model.py` already documented "exponential
+forgetting so mastery decays between sessions" and shipped
+`decay(p, last_seen_ts, half_life_days=21.0)`, and the public docs
+(`README-adaptive.md`, intro copy) promise a "21-day forgetting curve" — but
+`decay()` was **never called anywhere**. A concept mastered weeks ago kept its
+posterior `p` forever, so:
+
+- `policy.rule_choice()` kept returning `CHECK` ("mastery_high_check") for a
+  concept the reader had not practised for months;
+- `AdaptiveEngine.feedback()` fed that stale posterior straight into
+  `bkt_update()` as if the concept had just been drilled;
+- `GET /api/v2/profile` ranked `concepts_strong` / `concepts_weak` by the raw,
+  undecayed `p`.
+
+This round wires the forgetting curve into all three read/write paths. It is
+the standard "forgetting-aware BKT" decomposition: before conditioning on a new
+observation the latent mastery estimate is propagated forward in time along the
+Ebbinghaus exponential curve, `p(t) = p_last · 2^(−Δt / 21 days)` (the 21-day
+half-life the code and docs already fixed), and only then is the Bayesian
+posterior applied:
+
+\[ P(L_t \mid \text{obs}) \propto P(\text{obs} \mid L_t)\, P_{\text{decayed}}(L_t). \]
+
+No constant of the existing model was changed: IRT `p_correct`, Elo
+`k0`/`shrink`, BKT `slip/guess/learn`, theta step `eta`, ZPD thresholds
+(0.72 / 0.62 / 0.45) and LinUCB (`alpha`, `lam`, `MIN_EVENTS_FOR_BANDIT`) are
+untouched.
+
+### 2. Changes
+
+1. **`adaptive/model.py`** — new `MASTERY_HALF_LIFE_DAYS = 21.0` and
+   `mastery_now(entry, now_ts=None, half_life_days=…)`: returns the effective
+   (forgetting-adjusted) mastery of a stored BKT entry `{p, n, t}` using the
+   existing `decay()`. A missing entry returns 0.0, an entry without `t` keeps
+   its `p`, and a bare float (legacy / hand-edited state) is passed through.
+2. **`adaptive/engine.py`**
+   - `feedback()`: decay the stored posterior to "now" (`model.mastery_now`) and
+     condition `bkt_update()` on that decayed prior instead of the raw `p`.
+   - `profile()`: `concepts_strong` / `concepts_weak` are now ranked and
+     reported on the decayed `p`, so a skill untouched for weeks stops showing
+     up as strong. Response shape is unchanged (`{concept, p}`).
+   - `VERSION` 2.0.1 → 2.0.2 (reported by `GET /api/v2/health`).
+3. **`adaptive/policy.py`** — `rule_choice()` compares the decayed mastery
+   against the 0.85 `mastery_high_check` threshold instead of the stored value.
+4. **`tools/selfcheck_adaptive.py`** — new `check_mastery_decay()`: 21-day
+   half-life halving, stale mastery no longer triggers `CHECK`, `feedback()`
+   conditions BKT on the decayed prior, `profile()` reports the effective `p`.
+
+**Why `ALGO_VERSION` stays `units-1.2`.** `ALGO_VERSION` is part of the
+`paper_id` hash (`sha1(ALGO_VERSION + "|" + text)`) and therefore names the
+unitised-paper cache; bumping it forces every cached paper to rebuild **with a
+new `paper_id`**, which orphans the per-paper Elo keys (`<paper_id>:<unit_id>`
+from 2.2.23), the `progress` resume pointer and the `adaptivePaperId` /
+saved answers keyed by the old id in the browser. This patch changes none of
+the cached artifacts — unit spans, unit ids and cold-start `b` are identical —
+and stale mastery is recomputed at read time from the stored `p` and `t` (the
+`t` timestamps already exist in every stored entry, so existing learners get
+the decay retroactively, with no migration). Hence unitisation cache validity
+is unaffected and the engine-level `VERSION` carries the change instead, as in
+previous engine-only patches.
+
+### 3. Verified
+
+Run on the Linux cloud clone of `main` (Python 3.12.11, Flask 3.1.3, Chromium
+headless), because the local Windows machine was not reachable this round:
+
+- `python3 -m py_compile app.py adaptive/model.py adaptive/policy.py adaptive/engine.py tools/selfcheck_adaptive.py` — OK.
+- `python3 tools/selfcheck_adaptive.py` — all checks pass, including
+  `[ok] mastery decay: 21-day half-life halving, stale mastery leaves CHECK, BKT conditions on decayed prior (0.151 vs naive 0.586), profile reports effective p`.
+- `python3 tools/e2e_adaptive_http.py` against local Flask (`PORT=5055`,
+  `SESSION_COOKIE_SECURE=0`): health reports `"version": "2.0.2"`, guest →
+  prepare (10 units) → unit detail → replan → quiz → answer → feedback →
+  profile all 200; `HTTP layer OK`.
+- Live HTTP probe of the fix: a concept set to `p=0.95, t=now` → profile
+  `p=0.950`, unit served as `CHECK` with reason `mastery_high_check`; with `t`
+  moved back five half-lives → profile `p=0.0297` (0.95·2⁻⁵), unit falls back
+  to `SKIM` with reason `skim_only`; a wrong answer afterwards leaves mastery at
+  `0.123` (naive undecayed update would give ≈0.586).
+- `python3 tools/ui_selfcheck.py --chrome /usr/local/bin/chromium` — ALL GREEN
+  (panel rendered, TOC 8/8, units expand, reading font/size/colour reach prose,
+  panel chrome not the reading font, no horizontal overflow, 0 U+FFFD, panel
+  width 820, BUILD terms block, SKIM reveal button).
+- Pages: `/` 302 → `/login` 200 (expected redirect), `/v2-demo` 200,
+  `/api/v2/health` 200; server log has 0 tracebacks.
+- No JS/CSS/template changed, so no `?v=` cache-buster was bumped; no
+  `data/`, `uploads/`, `*.log` or `.env` touched.
+
+### 4. Open items and next steps
+
+- ~~The GitHub copy of `tools/selfcheck_adaptive.py` is still the pre-2.2.23
+  version~~ — resolved in the 2026-12-28 GitHub sync: `check_elo_isolation()`
+  (2.2.23, from the local Windows copy) and `check_mastery_decay()` (2.2.24)
+  now live in the same file, and `python tools/selfcheck_adaptive.py` passes
+  all 9 checks (units, model, policy, bandit switch, replan, engine, reapply
+  prior, elo isolation, mastery decay). Keep `tools/` on the Monday push
+  whitelist so the copies do not drift again.
+- `docs/CHANGELOG-adaptive.md` and `CHANGELOG.md` claim the TOC collapses
+  mastered units (banner text "目录里会自动收起"), but `adaptive.js`
+  `buildToc()` renders every unit's chip with no collapse/hide behaviour — a
+  presentation-layer mismatch worth a small UI fix next round.
+- Still open from the backlog: Phase B "inflate" (needs LLM calls and a new
+  `/api/v2/unit/<uid>/inflate` endpoint — larger than one small patch),
+  cold-start difficulty validated against human ratings, more item types,
+  PyMuPDF watermark API check on production, profile view surfacing θ/mastery,
+  `.font-name` pinning, upload-size copy (5MB vs 20MB).
+- Deployment: upload `adaptive/model.py`, `adaptive/policy.py`,
+  `adaptive/engine.py` (and optionally `tools/selfcheck_adaptive.py`) to the
+  Baota app root, then `kill -HUP $(cat uwsgi.pid)`; verify
+  `curl -s https://ansapra.com/api/v2/health` returns `"version":"2.0.2"`.
+
+---
+
 ## 2026-12-26 — patch 2.2.23: per-paper Elo keys, choice-index bounds
 
 ### 1. Changes
@@ -1032,3 +1148,4 @@ Four different things change at runtime, not one:
   difficulty ratings.
 - Quiz items are cloze or role questions only; no distractor generation from a
   semantic model.
+
