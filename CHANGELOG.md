@@ -3,6 +3,36 @@
 All notable changes to ANSAPRA are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.24] — 2026-12-28
+
+### Fixed
+- **Concept mastery now actually forgets (21-day half-life).** `adaptive/model.py` shipped `decay()` and documented "exponential forgetting so mastery decays between sessions" (and the docs / intro page promise a 21-day forgetting curve), but nothing ever called it: a concept mastered weeks ago kept its BKT posterior `p` forever. As a result `policy.rule_choice()` kept serving `CHECK` ("mastery_high_check") for long-untouched concepts, `engine.feedback()` fed the stale posterior into `bkt_update()` as if the concept had just been drilled, and `GET /api/v2/profile` ranked `concepts_strong` / `concepts_weak` on raw stored `p`. New `model.MASTERY_HALF_LIFE_DAYS` + `model.mastery_now(entry, now_ts=None)` return the forgetting-adjusted mastery `p · 2^(−Δt/21d)` from the entry's stored `t`; `rule_choice()`, `feedback()` (BKT now conditions on the decayed prior) and `profile()` all use it. Existing learner state needs no migration — every mastery entry already stores `t`, so old values decay retroactively.
+
+### Changed
+- `adaptive/engine.py`: `VERSION` 2.0.1 → 2.0.2 (reported by `GET /api/v2/health`).
+- `tools/selfcheck_adaptive.py`: new `check_mastery_decay()` case (half-life halving, stale mastery no longer triggers `CHECK`, BKT conditions on the decayed prior, profile reports effective `p`).
+- `tools/selfcheck_adaptive.py` (sync 2026-12-28): also carries 2.2.23's `check_elo_isolation()` case, so the GitHub copy and the local Windows copy are one file again and all 9 checks run in a single pass.
+- `docs/CHANGELOG-adaptive.md`: 2026-12-28 entry with the algorithm rationale and why `ALGO_VERSION` stays `units-1.2` (cached unit spans / ids / cold-start `b` are unchanged, and bumping it would change every `paper_id`, orphaning per-paper Elo keys and resume progress).
+
+### Verified
+- `python3 -m py_compile app.py adaptive/model.py adaptive/policy.py adaptive/engine.py tools/selfcheck_adaptive.py` — OK.
+- `python3 tools/selfcheck_adaptive.py` — all checks pass, including the new mastery-decay case.
+- `python3 tools/e2e_adaptive_http.py` (Flask on `PORT=5055`, `SESSION_COOKIE_SECURE=0`): health `"version": "2.0.2"`, full round-trip OK; `/login` 200, `/v2-demo` 200, `/` 302 → `/login`; log has no traceback.
+- Live HTTP probe: concept at `p=0.95` → unit served `CHECK` (`mastery_high_check`); five half-lives later profile reports `0.0297` and the unit falls back to `SKIM`; a wrong answer then leaves mastery at `0.123` (undecayed would be ≈0.586).
+- `python3 tools/ui_selfcheck.py --chrome /usr/local/bin/chromium` — ALL GREEN.
+- No JS/CSS/template changes, so no `?v=` cache-buster was bumped. Run on the Linux cloud clone of `main` (local Windows machine was unreachable this round).
+
+### Backlog (next candidates, take the first item each round)
+1. Phase B "inflate": on-demand per-unit rewriting at skim / build / deep depth (largest open item in `docs/ANSAPRA-adaptive-reading-architecture.md`).
+2. Cold-start unit difficulty validated against human ratings (Spearman ρ ≥ 0.6 on 30 rated units).
+3. Quiz item types beyond CLOZE / ROLE (e.g. PMER role classification or evidence-linking items).
+4. Verify the production server's PyMuPDF supports `insert_text(fill_opacity=…, morph=…)` so PDF watermarks are not silently skipped.
+5. Surface θ, mastery and next-paper recommendation from `GET /api/v2/profile` on a profile view.
+6. Settings font cards: `.font-name` titles still follow the reading font (`--sans` remap); decide whether to pin them.
+7. Settings copy says "不超过5MB" while the upload check allows 20MB — align the wording.
+8. "Mastered" units: the banner says the contents list collapses them (`adaptive.js` `buildToc()`), but every chip is still rendered — add the collapse or align the copy.
+9. `tools/selfcheck_adaptive.py`: the two copies were merged on 2026-12-28 (both `check_elo_isolation()` and `check_mastery_decay()` now live in the GitHub copy) — keep `tools/` on the push whitelist so they do not drift again.
+
 ## [2.2.23] — 2026-12-26
 
 ### Fixed
