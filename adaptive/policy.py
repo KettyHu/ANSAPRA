@@ -58,7 +58,9 @@ def rule_choice(theta_ab, b_unit, unit_type, mastery, concept=None):
 
     p_mastery = 0.0
     if concept and concept in mastery:
-        p_mastery = float(mastery[concept].get("p", 0.0))
+        # Mastery forgets: use the decayed posterior, not the raw value stored
+        # the last time the concept was practised.
+        p_mastery = float(model.mastery_now(mastery[concept]))
 
     if p_mastery >= 0.85 and unit_type in ("CLAIM", "TERM"):
         reasons.append("mastery_high_check")

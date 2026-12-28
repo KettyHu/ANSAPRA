@@ -86,13 +86,43 @@ def bkt_update(p_know, correct, slip=0.10, guess=0.20, learn=0.12):
     return round(max(0.01, min(0.99, learned)), 4)
 
 
+# Half-life (days) of the exponential forgetting curve for concept mastery.
+MASTERY_HALF_LIFE_DAYS = 21.0
+
+
 def decay(p_know, last_seen_ts, now_ts=None, half_life_days=21.0):
-    """Exponential forgetting between sessions."""
+    """Exponential forgetting between sessions.
+
+    A reader who mastered a concept 21 days ago keeps only half of that
+    mastery if they never practised it again; after 42 days a quarter.
+    """
     now_ts = now_ts or time.time()
     days = max(0.0, (now_ts - float(last_seen_ts or now_ts)) / 86400.0)
     if days <= 0:
         return p_know
     return round(p_know * (0.5 ** (days / half_life_days)), 4)
+
+
+def mastery_now(entry, now_ts=None, half_life_days=MASTERY_HALF_LIFE_DAYS):
+    """Effective mastery of a stored BKT entry at ``now_ts``.
+
+    ``entry`` is ``{"p": posterior after the last observation, "n": count,
+    "t": timestamp of that observation}``. Between observations the posterior
+    walks down the exponential forgetting curve, so a concept practised long
+    ago is not treated as freshly mastered by the planner or the profile.
+    Returns 0.0 for a missing entry and the stored ``p`` unchanged when the
+    entry carries no timestamp.
+    """
+    if not entry:
+        return 0.0
+    if isinstance(entry, (int, float)):
+        # Tolerate a bare probability written by older or hand-edited state.
+        return round(float(entry), 4)
+    p = float(entry.get("p", 0.0))
+    last = entry.get("t")
+    if not last:
+        return round(p, 4)
+    return decay(p, last, now_ts=now_ts, half_life_days=half_life_days)
 
 
 def unit_dims(unit_type):
