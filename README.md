@@ -2,6 +2,12 @@
 
 # ANSAPRA
 
+![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB)
+![Flask](https://img.shields.io/badge/Flask-3.x-000000)
+![License](https://img.shields.io/badge/License-MIT-green)
+![Version](https://img.shields.io/badge/version-2.2.24-blue)
+![Self-check](https://img.shields.io/badge/self--check-passing-brightgreen)
+
 **面向高中生的自然科学论文自适应阅读助手**  
 *An adaptive reading companion that helps high-school students read natural-science papers*
 
